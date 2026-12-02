@@ -11,15 +11,11 @@ dataset:
   category: pa
   years: [2026]
 
+# Compose senza RAW: gli input sono i support `bandi` e `com` qui sotto. Il raw
+# scaricava `bandi_closed` solo per far partire il CLEAN, che leggeva già il
+# support.
 raw:
-  output_policy: overwrite
-  sources:
-    - name: "bandi_closed"
-      type: local_file
-      args:
-        path: "../../out/data/clean/inpa_bandi_closed/2026/inpa_bandi_closed_2026_clean.parquet"
-        filename: "bandi_closed.parquet"
-      primary: true
+  enabled: false
 
 support:
   - name: bandi
