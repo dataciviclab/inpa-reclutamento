@@ -188,7 +188,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 1587
+        "2026": 1621
       },
       "columns": [
         {
@@ -333,7 +333,7 @@
         "inpa_bandi_open__mart_tipo_procedura"
       ],
       "last_run": {
-        "at": "2026-12-16T02:00:21.012928+00:00",
+        "at": "2026-12-16T16:50:29.217504+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -355,7 +355,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 7903
+        "2026": 7966
       },
       "columns": [
         {
@@ -404,7 +404,7 @@
         "inpa_comunicazioni__mart_esiti_per_ente"
       ],
       "last_run": {
-        "at": "2026-12-16T02:00:37.041569+00:00",
+        "at": "2026-12-16T16:50:43.913415+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -726,6 +726,56 @@
       ]
     }
   ],
-  "checks": [],
+  "checks": [
+    {
+      "id": "inpa_insight",
+      "status": "warn",
+      "detail": "clean.required_columns o clean.validate.not_null assenti",
+      "action": "dichiarare le colonne attese e i vincoli not_null",
+      "rule": "missing_clean_validation"
+    },
+    {
+      "id": "inpa_insight",
+      "status": "warn",
+      "detail": "dataset.description assente",
+      "action": "aggiungere una descrizione di perimetro e unità di analisi",
+      "rule": "missing_description"
+    },
+    {
+      "id": "inpa_bandi_closed",
+      "status": "warn",
+      "detail": "notes.md assente",
+      "action": "documentare fonte, grano, qualità e quirk del dataset",
+      "rule": "missing_notes"
+    },
+    {
+      "id": "inpa_bandi_open",
+      "status": "warn",
+      "detail": "notes.md assente",
+      "action": "documentare fonte, grano, qualità e quirk del dataset",
+      "rule": "missing_notes"
+    },
+    {
+      "id": "inpa_comunicazioni",
+      "status": "warn",
+      "detail": "notes.md assente",
+      "action": "documentare fonte, grano, qualità e quirk del dataset",
+      "rule": "missing_notes"
+    },
+    {
+      "id": "inpa_insight",
+      "status": "warn",
+      "detail": "notes.md assente",
+      "action": "documentare fonte, grano, qualità e quirk del dataset",
+      "rule": "missing_notes"
+    },
+    {
+      "id": "inpa_insight",
+      "status": "warn",
+      "detail": "clean.validate.primary_key assente: nessun controllo duplicati",
+      "action": "dichiarare la chiave naturale o motivare la deroga in notes.md",
+      "rule": "missing_primary_key"
+    }
+  ],
   "codelists": []
 }
