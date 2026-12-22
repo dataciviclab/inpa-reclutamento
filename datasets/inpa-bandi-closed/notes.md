@@ -37,7 +37,7 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
   separato. `data_scadenza` = scadenza delle domande.
 - `allegatoMediaId` e campi interni null/vuoti non sono salvati nel clean.
 - 5.123 righe del clean non hanno `sedi` (snapshot 2026-12-22); 1.545 righe
-  hanno più regioni e 1.581 più province (multi-sede); 7.684 righe sono senza
+  hanno più regioni e 1.581 più province (multi-sede); 7.685 righe sono senza
   regione/provincia (5.123 senza sedi + `Nazionale`, dopo la normalizzazione).
 
 ## Pulizia clean (qualità fonte)
