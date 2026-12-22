@@ -43,6 +43,28 @@ def test_flatten_conserva_descrizione_completa_link_e_gruppo() -> None:
 
 
 @pytest.mark.contract
+def test_sedi_varianti_regione_provincia_senza_regione_e_nazionale() -> None:
+    base = {"id": "abc", "titolo": "t"}
+
+    friuli = _flatten({**base, "sedi": ["Friuli Venezia Giulia", "Udine"]})
+    assert friuli["regione"] == "Friuli Venezia Giulia"
+    assert friuli["provincia"] == "Udine"
+
+    trentino = _flatten({**base, "sedi": ["Trentino-Alto Adige", "Trento"]})
+    assert trentino["regione"] == "Trentino Alto Adige"
+    assert trentino["provincia"] == "Trento"
+
+    # inPA a volte restituisce solo la provincia: la regione si ricostruisce da lì
+    solo_provincia = _flatten({**base, "sedi": ["Roma"]})
+    assert solo_provincia["regione"] == "Lazio"
+    assert solo_provincia["provincia"] == "Roma"
+
+    nazionale = _flatten({**base, "sedi": ["Nazionale"]})
+    assert nazionale["regione"] is None
+    assert nazionale["provincia"] is None
+
+
+@pytest.mark.contract
 def test_schema_drift_copre_le_colonne_del_flatten() -> None:
     row = _flatten({"id": "abc", "titolo": "t"})
     schema = SCHEMAS["bandi"]

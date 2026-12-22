@@ -9,9 +9,14 @@ il run ha bisogno degli output clean dei due support.
 
 - Una riga del clean compose = un bando chiuso con le sue comunicazioni
   aggregate (`n_comunicazioni`, prima/ultima comunicazione,
-  `ha_comunicazioni`, `giorni_prima_comunicazione`).
+  `ha_comunicazioni`, `giorni_prima_comunicazione`,
+  `prima_comunicazione_fonte` = prima data coperta dalla fonte comunicazioni).
 - Chiave: `id` (PK del bando chiuso; il join con le comunicazioni è aggregato
   per `concorso_id`).
+- **Perimetro**: i mart dell'insight considerano solo bandi pubblicati da
+  `prima_comunicazione_fonte` in poi (nella fonte attuale 2025-10-30), perché
+  prima di quella data non esistono comunicazioni nell'API inPA: senza filtro
+  gli anni vecchi risultano 0% per costruzione e la trasparenza è fuorviante.
 
 ## Mart
 
@@ -37,4 +42,13 @@ il run ha bisogno degli output clean dei due support.
 - `clean.required_columns` + `clean.validate` (not_null/PK/min_rows) dichiarati
   nel `dataset.yml`; `description` aggiunta.
 - Regole `table_rules` con `not_null` e `ranges` su percentuali 0-100.
-- Test SQL su clean sintetico in `tests/test_mart_semantica.py`.
+- Test SQL su clean sintetico in `tests/test_mart_semantica.py` (incluso il
+  filtro sul periodo coperto).
+- Verifica locale 2026-12-22 (closed 22/12 + comunicazioni 22/12): sintesi
+  **24.385 bandi** / **5.158 enti**, 2.407 con comunicazioni (9,9%); serie
+  2025 (4.590 bandi, 393 con comunicazioni, 8,6%, mediana 38 gg) e 2026
+  (19.795, 2.014, 10,2%, mediana 30 gg); trasparenza 1.289 enti (924 a 0%);
+  tempi per ente 212, mediana 34,5 gg, max 327 gg; 346 righe comunicazioni
+  (166 concorsi) hanno `concorso_id` non presente in open+closed (spesso
+  recenti, in attesa del prossimo snapshot closed): restano fuori dal join,
+  non inventano righe.

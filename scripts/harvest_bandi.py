@@ -21,11 +21,13 @@ import html
 import re
 import sys
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import requests
 from _http import Session
+from province_regioni import PROVINCE_REGIONI
 
 API_BASE = "https://portale.inpa.gov.it/concorsi-smart/api"
 SEARCH_ENDPOINT = API_BASE + "/concorso-public-area/search-better"
@@ -46,14 +48,20 @@ MAX_RETRIES = 5
 RETRY_BACKOFF = 3.0
 PAGE_TIMEOUT = 120
 
-REGIONI = {
+def _geo_key(value: str) -> str:
+    """Chiave geografica normalizzata: minuscole, senza accenti, spazi compattati."""
+    text = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    text = text.lower().replace("’", "'").strip()
+    return re.sub(r"\s+", " ", text)
+
+
+REGIONI_CANONICHE = (
     "Abruzzo",
     "Basilicata",
     "Calabria",
     "Campania",
-    "Emilia-Romagna",
     "Emilia Romagna",
-    "Friuli-Venezia Giulia",
+    "Friuli Venezia Giulia",
     "Lazio",
     "Liguria",
     "Lombardia",
@@ -64,11 +72,49 @@ REGIONI = {
     "Sardegna",
     "Sicilia",
     "Toscana",
-    "Trentino-Alto Adige",
+    "Trentino Alto Adige",
     "Umbria",
     "Valle d'Aosta",
     "Veneto",
+)
+
+# L'API inPA restituisce varianti con/senza trattino (es. "Friuli Venezia Giulia",
+# "Trentino Alto Adige") e nomi bilingui ISTAT: tutte collassano nel nome canonico.
+_REGIONI_BY_KEY = {_geo_key(regione): regione for regione in REGIONI_CANONICHE}
+for _alias in (
+    "Emilia-Romagna",
+    "Friuli-Venezia Giulia",
+    "Friuli-Venezia-Giulia",
+    "Trentino-Alto Adige",
+    "Trentino-Alto Adige/Südtirol",
+    "Valle d'Aosta/Vallée d'Aoste",
+    "P.A. Bolzano",
+    "P.A. Trento",
+):
+    _canonical = _REGIONI_BY_KEY.get(_geo_key(_alias))
+    if _canonical is None:
+        if "friuli" in _geo_key(_alias):
+            _canonical = "Friuli Venezia Giulia"
+        elif "trentino" in _geo_key(_alias) or "bolzano" in _geo_key(_alias):
+            _canonical = "Trentino Alto Adige"
+        elif "aosta" in _geo_key(_alias):
+            _canonical = "Valle d'Aosta"
+        elif "emilia" in _geo_key(_alias):
+            _canonical = "Emilia Romagna"
+    if _canonical:
+        _REGIONI_BY_KEY[_geo_key(_alias)] = _canonical
+
+# Province ISTAT: chiave normalizzata -> nome canonico della provincia.
+_PROVINCE_BY_KEY = {_geo_key(provincia): provincia for provincia in PROVINCE_REGIONI}
+_PROVINCE_BY_KEY.update({"bolzano": "Bolzano", "bozen": "Bolzano"})
+_PROVINCE_TO_REGIONE = {
+    key: PROVINCE_REGIONI[provincia]
+    for key, provincia in _PROVINCE_BY_KEY.items()
+    if provincia in PROVINCE_REGIONI
 }
+_PROVINCE_TO_REGIONE.update({"bolzano": "Trentino Alto Adige", "bozen": "Trentino Alto Adige"})
+# "Nazionale" è un valore sentinella dell'API, non una regione o provincia.
+_NON_GEO = {"nazionale"}
 
 
 def _clean_html(raw: str | None) -> str | None:
@@ -108,24 +154,38 @@ def _names(values: list | None) -> list[str]:
 def _regioni(sedi: list | None) -> str | None:
     if not sedi:
         return None
-    regs = set()
+    regs: set[str] = set()
     for s in sedi:
-        if isinstance(s, dict) and s.get("regioneDenominazione"):
-            regs.add(s["regioneDenominazione"].strip())
-        elif isinstance(s, str) and s.strip() in REGIONI:
-            regs.add(s.strip())
+        if isinstance(s, dict):
+            raw = (
+                s.get("regioneDenominazione")
+                or s.get("provinciaDenominazione")
+                or s.get("comuneDenominazione")
+            )
+        else:
+            raw = s
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        key = _geo_key(raw)
+        if key in _REGIONI_BY_KEY:
+            regs.add(_REGIONI_BY_KEY[key])
+        elif key in _PROVINCE_TO_REGIONE:
+            regs.add(_PROVINCE_TO_REGIONE[key])
     return _join(sorted(regs))
 
 
 def _province(sedi: list | None) -> str | None:
     if not sedi:
         return None
-    provs = set()
+    provs: set[str] = set()
     for s in sedi:
-        if isinstance(s, dict) and s.get("provinciaDenominazione"):
-            provs.add(s["provinciaDenominazione"].strip())
-        elif isinstance(s, str) and s.strip() and s.strip() not in REGIONI:
-            provs.add(s.strip())
+        raw = s.get("provinciaDenominazione") if isinstance(s, dict) else s
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        key = _geo_key(raw)
+        if key in _REGIONI_BY_KEY or key in _NON_GEO:
+            continue
+        provs.add(_PROVINCE_BY_KEY.get(key, raw.strip()))
     return _join(sorted(provs))
 
 

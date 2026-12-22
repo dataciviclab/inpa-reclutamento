@@ -29,10 +29,14 @@ Discussion `dataciviclab/dataciviclab#456`.
   (`linkReindirizzamento`) e `tipi_procedure_gruppo`.
 - `sedi` nell'API viva è una **lista piatta di stringhe** (`["Sicilia","Palermo"]`,
   in multi-sede `["Lombardia","Liguria","Milano","Genova"]`), non oggetti
-  regione/provincia. `regione` e `provincia` nel clean sono liste ordinate
-  distinte: l'abbinamento provincia→regione non è garantito nelle righe
-  multi-sede. **Non esiste un campo comune**: il comune è ricostruibile solo
-  come ente datore (`ente = 'Comune di …'`), non come sede del posto.
+  regione/provincia. Il harvest normalizza le varianti regione
+  (`Friuli-Venezia Giulia`/`Friuli Venezia Giulia`, `Trentino-Alto Adige`/
+  `Trentino Alto Adige`, accenti dei nomi bilingui) e ricostruisce la regione
+  dalla provincia quando l'API restituisce solo quella (`Roma` → `Lazio`,
+  mappa ISTAT in `scripts/province_regioni.py`). `Nazionale` non è una regione
+  né una provincia: resta NULL. **Non esiste un campo comune**: il comune è
+  ricostruibile solo come ente datore (`ente = 'Comune di …'`), non come sede
+  del posto.
 - `allegatoMediaId` (UUID presente in ~94% dei bandi) non è salvato: senza
   endpoint media non è leggibile. `group`, `importaCandidature`, `options`,
   `tests`, `numCandidaturePending/Submitted`, `procedureStatusLabel`, `status`
@@ -40,6 +44,19 @@ Discussion `dataciviclab/dataciviclab#456`.
 - `data_pubblicazione` è la data di pubblicazione inPA (`dataPubblicazione`),
   usata come proxy della data di apertura candidature; l'API non espone un
   campo separato «apertura». `data_scadenza` è la scadenza candidature.
+
+## Pulizia clean (qualità fonte)
+
+- date: `data_pubblicazione`, `data_scadenza`, `data_visibilita` tenute solo se
+  l'anno è tra 2000 e 2100 (scarta refusi come `2926-11-27`);
+- `num_posti` solo se positivo e non sentinella (tutti-`9`, >50.000 → NULL);
+- `salary_min`/`salary_max` solo se > 0;
+- record di prova della fonte esclusi se il titolo è `Test`/`Prova`/`Bando
+  test`/`Prova errore` o contiene la parola `test` (es. “Concorso TEST”): non
+  sono bandi reali;
+- `is_likely_update` copre anche `convocazione`, `ammessi`, `prova finale`,
+  `prove concorsuali`, `pubblicazione … graduatoria`, `graduatoria finale`/
+  `definitiva` (calendari, esiti e aggiornamenti con posti gonfiati).
 
 ## Mart
 
@@ -64,8 +81,11 @@ di ranking/geografia escludono anche `is_graduatoria`. Regole in
 
 ## Verifiche
 
-- Snapshot GCS del 2026-12-21: clean 1.605 righe, 854 enti, 109 righe multi-geo,
-  1 senza `sedi`; `mart_trend_anno` 4 anni (2023-2026).
-- API viva del 2026-12-22: 1.610 bandi aperti (differenza snapshot/live).
+- Run completo 2026-12-22 dopo i fix: **1.622 righe** clean, 29 colonne, 7/7
+  mart validati, readiness `ready (8/8)`; `regione` NULL solo per 40 righe
+  `Nazionale` + 1 senza `sedi`; 86 righe `is_likely_update`; nessuna data
+  >2100, nessun `num_posti`/salary non positivo; titoli test filtrati. Trend
+  2026: 1.517 bandi / 32.074 posti.
 - Test di contratto/harvest in `tests/test_harvest_bandi.py` e
-  `tests/test_mart_semantica.py`.
+  `tests/test_mart_semantica.py`; warning RAW `date_year_out_of_range` su
+  `data_scadenza` 2926 resta visibile in RAW, il CLEAN lo azzera.

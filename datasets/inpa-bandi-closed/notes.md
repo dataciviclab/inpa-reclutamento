@@ -39,6 +39,16 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
 - 5.141 righe del clean non hanno `sedi` (snapshot 2026-11-25); 3.643 righe
   hanno più di una regione o provincia (multi-sede).
 
+## Pulizia clean (qualità fonte)
+
+- stesse regole di `inpa-bandi-open`: alias regioni e provincia→regione,
+  date 2000-2100, `num_posti > 0`, `salary_* > 0`, esclusione titoli di prova,
+  `is_likely_update` esteso a `convocazione`/`ammessi`/`prova finale`/
+  `pubblicazione graduatoria`/`graduatoria finale`;
+- il dataset tiene solo `status = 'CLOSED'` (l'API CLOSED può restituire
+  occasionalmente righe cambiate a OPEN tra una pagina e l'altra);
+- `Nazionale` non è regione/provincia (NULL).
+
 ## Mart
 
 - `mart_trend_anno` — serie/KPI per anno di pubblicazione (esclude
@@ -57,8 +67,15 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
 
 ## Verifiche
 
-- Snapshot GCS del 2026-11-25: clean 78.675 righe, 7.693 enti, 3.643 multi-geo,
-  5.141 senza `sedi`; anno 2026: 19.657 righe (18.587 validi escludendo
-  `is_graduatoria`/`is_likely_update`), 4.568 enti; 21 righe `is_graduatoria`
-  nel totale di cui 7 non già `is_likely_update` (prima incluse nel trend, ora
-  escluse).
+- Run completo 2026-12-22 dopo i fix: raw 80.230 → clean **80.156 righe**
+  (29 colonne), 4/4 mart validati, readiness `ready (8/8)`; 7.738 enti.
+- `status` = CLOSED su tutte le righe; 4.888 `is_likely_update`, 21
+  `is_graduatoria`; 7.684 righe senza regione/provincia (di cui 5.123 senza
+  `sedi`, il resto `Nazionale`); nessun `prov_no_reg`.
+- Per anno: 2023 12.736 bandi / 100.222 posti, 2024 21.871 / 181.880, 2025
+  23.373 / 248.530, 2026 21.200 / 128.471 (validi). `data_pubblicazione` NULL
+  2 (refusi anno 0002/0202), `ente` NULL 8, `categoria` NULL 5; nessuna data
+  >2100, nessun `num_posti`/salary non positivo, nessun titolo di test.
+- Fonte: restano righe con date scadenza lontane (2099) e qualche `data_scadenza`
+  < `data_pubblicazione` nella fonte; il clean non le inventa, le tiene come
+  arrivate (salvo anni fuori 2000-2100).

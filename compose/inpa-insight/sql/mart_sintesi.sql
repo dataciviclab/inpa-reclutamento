@@ -9,5 +9,6 @@ SELECT
         1
     ) AS pct_con_comunicazioni
 FROM clean_input
-WHERE NOT is_graduatoria
+WHERE data_pubblicazione >= prima_comunicazione_fonte
+  AND NOT is_graduatoria
   AND NOT is_likely_update

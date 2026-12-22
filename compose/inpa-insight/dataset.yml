@@ -47,6 +47,7 @@ clean:
       ultima_comunicazione,
       ha_comunicazioni,
       giorni_prima_comunicazione,
+      prima_comunicazione_fonte,
     ]
   validate:
     not_null: [id, ha_comunicazioni]

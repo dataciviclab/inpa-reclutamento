@@ -136,6 +136,7 @@ def test_mart_comunicazioni_sintesi_e_serie() -> None:
 def test_inpa_insight_serie_e_trasparenza() -> None:
     columns = [
         "data_pubblicazione",
+        "prima_comunicazione_fonte",
         "is_graduatoria",
         "is_likely_update",
         "ha_comunicazioni",
@@ -143,15 +144,22 @@ def test_inpa_insight_serie_e_trasparenza() -> None:
         "ente",
     ]
     values = (
-        "(DATE '2026-01-01',FALSE,FALSE,TRUE,5,'Ente A'),"
-        "(DATE '2026-02-01',FALSE,FALSE,TRUE,15,'Ente B'),"
-        "(DATE '2026-03-01',FALSE,FALSE,FALSE,NULL,'Ente A'),"
-        "(DATE '2026-04-01',FALSE,TRUE,FALSE,NULL,'Ente A'),"
-        "(DATE '2026-05-01',TRUE,FALSE,TRUE,1,'Ente A')"
+        # fuori dal periodo coperto dalle comunicazioni: va escluso
+        "(DATE '2024-01-01',DATE '2025-10-30',FALSE,FALSE,TRUE,5,'Ente A'),"
+        "(DATE '2026-01-01',DATE '2025-10-30',FALSE,FALSE,TRUE,5,'Ente A'),"
+        "(DATE '2026-02-01',DATE '2025-10-30',FALSE,FALSE,TRUE,15,'Ente B'),"
+        "(DATE '2026-03-01',DATE '2025-10-30',FALSE,FALSE,FALSE,NULL,'Ente A'),"
+        "(DATE '2026-04-01',DATE '2025-10-30',FALSE,TRUE,FALSE,NULL,'Ente A'),"
+        "(DATE '2026-05-01',DATE '2025-10-30',TRUE,FALSE,TRUE,1,'Ente A')"
     )
-    serie = run_mart(INSIGHT_SQL / "mart_serie_anno.sql", columns, values)[0]
-    assert serie["anno"] == 2026
-    assert serie["n_bandi"] == 3
-    assert serie["n_con_comunicazioni"] == 2
-    assert serie["pct_con_comunicazioni"] == pytest.approx(66.7)
-    assert serie["mediana_giorni"] == pytest.approx(10.0)
+    serie = run_mart(INSIGHT_SQL / "mart_serie_anno.sql", columns, values)
+    assert len(serie) == 1
+    assert serie[0]["anno"] == 2026
+    assert serie[0]["n_bandi"] == 3
+    assert serie[0]["n_con_comunicazioni"] == 2
+    assert serie[0]["pct_con_comunicazioni"] == pytest.approx(66.7)
+    assert serie[0]["mediana_giorni"] == pytest.approx(10.0)
+
+    sintesi = run_mart(INSIGHT_SQL / "mart_sintesi.sql", columns, values)[0]
+    assert sintesi["n_bandi"] == 3
+    assert sintesi["n_con_comunicazioni"] == 2

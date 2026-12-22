@@ -7,7 +7,8 @@ SELECT
     SUM(ha_comunicazioni) AS bandi_con_comunicazioni,
     ROUND(100.0 * SUM(ha_comunicazioni) / COUNT(*), 1) AS pct_trasparenza
 FROM clean_input
-WHERE NOT is_graduatoria
+WHERE data_pubblicazione >= prima_comunicazione_fonte
+  AND NOT is_graduatoria
   AND NOT is_likely_update
   AND ente IS NOT NULL
   AND data_scadenza < CURRENT_DATE

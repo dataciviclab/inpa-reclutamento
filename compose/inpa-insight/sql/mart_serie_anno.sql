@@ -10,6 +10,7 @@ SELECT
     ROUND(MEDIAN(giorni_prima_comunicazione), 1) AS mediana_giorni
 FROM clean_input
 WHERE data_pubblicazione IS NOT NULL
+  AND data_pubblicazione >= prima_comunicazione_fonte
   AND NOT is_graduatoria
   AND NOT is_likely_update
 GROUP BY 1
