@@ -9,14 +9,17 @@ WITH typed AS (
         normalize_string(titolo)                                                AS titolo,
         normalize_string(figura_ricercata)                                      AS figura_ricercata,
         TRY_CAST(normalize_string(descrizione) AS VARCHAR)                      AS descrizione,
-        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_pubblicazione AS DATE)) >= 2000
+        TRY_CAST(normalize_string(descrizione_completa) AS VARCHAR)             AS descrizione_completa,
+        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_pubblicazione AS DATE)) BETWEEN 2000 AND 2100
              THEN TRY_CAST(data_pubblicazione AS DATE) END                      AS data_pubblicazione,
-        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_scadenza AS DATE)) >= 2000
+        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_scadenza AS DATE)) BETWEEN 2000 AND 2100
              THEN TRY_CAST(data_scadenza AS DATE) END                           AS data_scadenza,
-        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_visibilita AS DATE)) >= 2000
+        CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_visibilita AS DATE)) BETWEEN 2000 AND 2100
              THEN TRY_CAST(data_visibilita AS DATE) END                         AS data_visibilita,
         normalize_string(tipo_procedura)                                        AS tipo_procedura,
+        normalize_string(tipi_procedure_gruppo)                                 AS tipi_procedure_gruppo,
         CASE WHEN cast_int(num_posti) IS NOT NULL
+                  AND cast_int(num_posti) > 0
                   AND NOT (regexp_matches(cast_int(num_posti)::VARCHAR, '^9+$') AND cast_int(num_posti) > 99)
                   AND NOT cast_int(num_posti) > 50000
              THEN cast_int(num_posti) END                                    AS num_posti,
@@ -35,6 +38,14 @@ WITH typed AS (
                     '|pubblicazione elenco|elenco integrale|elenco.*idonei'
                     '|rideterminazione|aggregazione.*procedur'
                     '|aggiornamento.*graduator|precisazion|contingente'
+                    '|convocazione|ammessi|prova finale|prove concorsuali'
+                    '|pubblicazione.*graduatoria|graduatoria finale|graduatoria definitiva'
+                    '|calendari.*prova|estrazione.*prova|sorteggio.*prova'
+                    '|ammissione +(alla +|candidat[oi].*)?prova'
+                    '|risultati +(della +|del +|di +)?prova|comunicazione.*prova|^prova orale'
+                    '|prova orale suppletiva|^graduatoria|graduatoria del concorso|graduatoria di cui'
+                    '|ulteriore integrazione graduatoria|^graduatorie +[a-z]{1,2}[0-9]{2,3}'
+                    '|integrazione graduatorie|consultazione.*esiti|esiti +(della +|del +|di +)?prova'
              )
              THEN TRUE ELSE FALSE END                                        AS is_likely_update,
         normalize_string(status)                                                AS status,
@@ -48,19 +59,34 @@ WITH typed AS (
         normalize_string(categorie)                                             AS categorie,
         normalize_string(settori)                                               AS settori,
         normalize_string(sedi)                                                  AS sedi,
-        cast_double(salary_min)                                                 AS salary_min,
-        cast_double(salary_max)                                                 AS salary_max,
-        normalize_string(link_inpa)                                             AS link_inpa
+        CASE WHEN cast_double(salary_min) > 0
+             THEN cast_double(salary_min) END                                  AS salary_min,
+        CASE WHEN cast_double(salary_max) > 0
+             THEN cast_double(salary_max) END                                  AS salary_max,
+        normalize_string(link_inpa)                                             AS link_inpa,
+        normalize_string(link_reindirizzamento)                                 AS link_reindirizzamento
     FROM raw_input
 )
 SELECT
-    id, codice, titolo, figura_ricercata, descrizione,
-    data_pubblicazione, data_scadenza, data_visibilita, tipo_procedura, num_posti,
+    id, codice, titolo, figura_ricercata, descrizione, descrizione_completa,
+    data_pubblicazione, data_scadenza, data_visibilita, tipo_procedura,
+    tipi_procedure_gruppo, num_posti,
     is_graduatoria, is_likely_update,
     status, status_label, categoria, settore, regione, provincia, ente,
     enti_riferimento, categorie, settori, sedi,
-    salary_min, salary_max, link_inpa
+    salary_min, salary_max, link_inpa, link_reindirizzamento
 FROM typed
+WHERE status = 'CLOSED'
+  -- Record di prova creati dagli enti: solo titoli-placeholder brevi o
+  -- marcatori espliciti. NON filtrare la parola "test" dentro titoli lunghi
+  -- (es. "Crash test engineer", "Test ed ottimizzazione del codice").
+  AND NOT regexp_matches(
+      lower(trim(titolo)),
+      '^(test|prova|prova errore|test da eliminare|test +bando +asi'
+      '|annullato *- *test|bando[ -]+(di[ -]+)?test|concorso +test|test[ _-]*[0-9]+'
+      '|bagno a ripoli test pagamento|istruttore di vigilanza *- *test)$'
+      '|_test$|non presentare candidature|non inviare domande'
+  )
 -- La paginazione parallela può far comparire lo stesso bando su due pagine
 -- se inPA aggiorna l'indice tra una richiesta e l'altra. PK = id.
 QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY data_pubblicazione, titolo) = 1

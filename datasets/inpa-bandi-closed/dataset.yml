@@ -17,6 +17,8 @@ raw:
   sources:
     - name: "inpa_closed"
       type: "script"
+      purpose: api_harvest
+      reason: "Harvest API pubblica non documentata inPA (search-better, status CLOSED) con paginazione parallela"
       client:
         # workers=3 + retry: l'API inPA è lenta (~10-40s/pagina CLOSED) ma
         # regge 3 richieste concorrenti. 3600s = margine su ~15-20min reali.
@@ -41,12 +43,15 @@ clean:
       codice,
       titolo,
       figura_ricercata,
+      descrizione,
+      descrizione_completa,
       data_pubblicazione,
       data_scadenza,
       num_posti,
       is_graduatoria,
       is_likely_update,
       tipo_procedura,
+      tipi_procedure_gruppo,
       categoria,
       settore,
       regione,
@@ -57,6 +62,7 @@ clean:
       salary_min,
       salary_max,
       link_inpa,
+      link_reindirizzamento,
     ]
   validate:
     not_null: [id, titolo]
@@ -67,14 +73,47 @@ mart:
   tables:
     - name: "mart_trend_anno"
       sql: "sql/mart_trend_anno.sql"
+    - name: "mart_ranking_ente"
+      sql: "sql/mart_ranking_ente.sql"
+    - name: "mart_ranking_regione"
+      sql: "sql/mart_ranking_regione.sql"
+    - name: "mart_composizione_categoria"
+      sql: "sql/mart_composizione_categoria.sql"
   required_tables:
     - "mart_trend_anno"
+    - "mart_ranking_ente"
+    - "mart_ranking_regione"
+    - "mart_composizione_categoria"
   validate:
     table_rules:
       mart_trend_anno:
         required_columns: [anno, num_bandi, posti_totali, enti_distinti]
         primary_key: [anno]
+        not_null: [anno, num_bandi, enti_distinti]
+        ranges:
+          num_bandi: {min: 1}
         min_rows: 1
+      mart_ranking_ente:
+        required_columns: [anno, ente, n_bandi, posti_totali, media_posti_per_bando]
+        primary_key: [anno, ente]
+        not_null: [anno, ente, n_bandi]
+        ranges:
+          n_bandi: {min: 1}
+        min_rows: 100
+      mart_ranking_regione:
+        required_columns: [anno, regione, n_bandi, posti_totali, enti_diversi]
+        primary_key: [anno, regione]
+        not_null: [anno, regione, n_bandi, enti_diversi]
+        ranges:
+          n_bandi: {min: 1}
+        min_rows: 20
+      mart_composizione_categoria:
+        required_columns: [anno, categoria, n_bandi, posti_totali, quota_pct]
+        primary_key: [anno, categoria]
+        not_null: [anno, categoria, n_bandi, quota_pct]
+        ranges:
+          quota_pct: {min: 0, max: 100}
+        min_rows: 5
 
 validation:
   fail_on_error: true

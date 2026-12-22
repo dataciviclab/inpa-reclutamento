@@ -76,12 +76,13 @@ POST /concorso-public-area/search-better?page={page}&size={size}
 | `statusLabel` | string | Etichetta testuale stato |
 | `categorie` | list | Categorie del bando |
 | `settori` | list | Settori (oggetti con .name) |
-| `sedi` | list | Sedi (oggetti con regioneDenominazione, provinciaDenominazione) |
-| `entiRiferimento` | list | Enti di riferimento |
-
+| `sedi` | list[str] | Sedi come lista piatta di stringhe: prima le regioni, poi le province (es. `["Sicilia","Palermo"]`); in multi-sede non c'è abbinamento univoco provincia→regione e **non c'è il comune** |
+| `entiRiferimento` | list[str] | Enti di riferimento (il primo è l'ente datore) |
+| `tipiProcedureGruppo` | list[str] | Procedure di gruppo (es. `["TITOLI_ESAMI"]`), spesso null |
+| `allegatoMediaId` | string | UUID allegato (senza endpoint media non è leggibile) |
 | `salaryMin` | float | Stipendio minimo annuo (dal search, non dal detail) |
 | `salaryMax` | float | Stipendio massimo annuo (dal search, non dal detail) |
-| `linkReindirizzamento` | string | URL generico dell'ente (non al bando specifico) |
+| `linkReindirizzamento` | string | URL generico dell'ente/portale candidature |
 
 ### 2. Ricerca comunicazioni
 
@@ -122,6 +123,7 @@ POST /communication/user/public-area/search?page={page}&size={size}
 - **Rate limiting** non rilevato, ma consigliata pausa ≥ 0.3s tra richieste
 - **Paginazione Spring**: `content` + `totalPages` + `totalElements`
 - **Filtro per data**: non supportato — `dateFrom`/`dateTo` nel body vengono ignorati o rompono la query
+- **Campi non valorizzati nel search**: `status`, `ente`, `group`, `importaCandidature`, `options`, `tests`, `procedureStatusLabel`, `numCandidaturePending/Submitted` sono null nei campioni; usare `calculatedStatus`, `entiRiferimento`, `categorie`, `settori`
 - **Filtro per status**: funziona (OPEN / CLOSED)
 - **Link ai bandi**: costruibile dall'ID (`https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id={id}`)
 - **API timeout**: variabile, 30-60s consigliati per le ricerche
