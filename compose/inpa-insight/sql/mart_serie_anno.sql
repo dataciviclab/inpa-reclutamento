@@ -7,7 +7,10 @@ SELECT
         100.0 * COALESCE(SUM(CASE WHEN ha_comunicazioni THEN 1 ELSE 0 END), 0) / NULLIF(COUNT(*), 0),
         1
     ) AS pct_con_comunicazioni,
-    ROUND(MEDIAN(giorni_prima_comunicazione), 1) AS mediana_giorni
+    ROUND(
+        MEDIAN(giorni_prima_comunicazione) FILTER (WHERE giorni_prima_comunicazione > 0),
+        1
+    ) AS mediana_giorni
 FROM clean_input
 WHERE data_pubblicazione IS NOT NULL
   AND data_pubblicazione >= prima_comunicazione_fonte

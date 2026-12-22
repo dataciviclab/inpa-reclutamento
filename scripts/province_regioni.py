@@ -1,8 +1,12 @@
 """Mappa provincia → regione (ISTAT).
 
-Generata dall'elenco comuni ISTAT in `dataset-incubator/support_datasets/istat-elenco-comuni`
-(110 province). Usata dal harvest inPA per ricostruire la regione quando l'API
-restituisce in `sedi` solo il nome della provincia.
+Base: elenco comuni ISTAT in `dataset-incubator/support_datasets/istat-elenco-comuni`
+(110 province), integrato con alias e denominazioni storiche restituite
+dall'API inPA o presenti nella fonte (`Aosta`, `Reggio Emilia`,
+`Sud Sardegna`, `Sulcis Iglesiente`, `Gallura Nord-Est Sardegna`,
+`Medio Campidano`, `Ogliastra`): 113 chiavi totali. Usata dal harvest inPA per
+ricostruire la regione quando l'API restituisce in `sedi` solo il nome della
+provincia.
 """
 
 from __future__ import annotations

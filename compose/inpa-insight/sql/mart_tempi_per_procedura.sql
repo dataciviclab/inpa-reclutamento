@@ -4,8 +4,12 @@ SELECT
     COUNT(DISTINCT id) AS n_bandi_totali,
     SUM(ha_comunicazioni) AS n_con_comunicazioni,
     ROUND(100.0 * SUM(ha_comunicazioni) / COUNT(*), 1) AS pct_con_comunicazioni,
-    AVG(giorni_prima_comunicazione)::INT AS media_gg,
-    MEDIAN(giorni_prima_comunicazione)::INT AS mediana_gg
+    CAST(
+        AVG(giorni_prima_comunicazione) FILTER (WHERE giorni_prima_comunicazione > 0) AS INTEGER
+    ) AS media_gg,
+    CAST(
+        MEDIAN(giorni_prima_comunicazione) FILTER (WHERE giorni_prima_comunicazione > 0) AS INTEGER
+    ) AS mediana_gg
 FROM clean_input
 WHERE data_pubblicazione >= prima_comunicazione_fonte
   AND NOT is_graduatoria

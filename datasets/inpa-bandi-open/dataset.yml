@@ -77,7 +77,7 @@ mart:
       mart_trend_anno:
         required_columns: [anno, num_bandi, posti_totali, enti_distinti]
         primary_key: [anno]
-        not_null: [anno, num_bandi, posti_totali, enti_distinti]
+        not_null: [anno, num_bandi, enti_distinti]
         ranges:
           num_bandi: {min: 1}
         min_rows: 1
@@ -96,17 +96,17 @@ mart:
       mart_profili_ricercati:
         required_columns: [profilo, n_bandi, posti_totali, enti_diversi]
         primary_key: [profilo]
-        not_null: [profilo, n_bandi, posti_totali, enti_diversi]
+        not_null: [profilo, n_bandi, enti_diversi]
         min_rows: 1
       mart_geografia_bandi:
         required_columns: [regione, n_bandi, posti_totali, enti_diversi]
         primary_key: [regione]
-        not_null: [regione, n_bandi, posti_totali, enti_diversi]
+        not_null: [regione, n_bandi, enti_diversi]
         min_rows: 1
       mart_tipo_procedura:
         required_columns: [tipo_procedura, n_bandi, posti_totali, enti_diversi]
         primary_key: [tipo_procedura]
-        not_null: [tipo_procedura, n_bandi, posti_totali, enti_diversi]
+        not_null: [tipo_procedura, n_bandi, enti_diversi]
         min_rows: 1
 
 validation:

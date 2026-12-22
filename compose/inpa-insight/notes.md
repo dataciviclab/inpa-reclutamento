@@ -31,8 +31,12 @@ il run ha bisogno degli output clean dei due support.
   e validi.
 - `mart_tempi_per_ente` — mediana giorni bando → prima comunicazione per ente
   (`HAVING >= 3`), solo giorni > 0; `min/max/media` inclusi.
+- `mart_serie_anno` — `mediana_giorni` calcolata solo sui giorni > 0; i conteggi
+  e la quota restano su tutti i bandi validi del periodo.
 - `mart_tempi_per_procedura` — tempi e quota comunicazioni per
-  `tipo_procedura`.
+  `tipo_procedura`; `media_gg`/`mediana_gg` calcolate solo sui giorni > 0,
+  mentre `n_bandi_totali`/`n_con_comunicazioni`/`pct` restano su tutti i bandi
+  validi del periodo.
 - Denominatore: gli aggiornamenti di procedura non sono bandi nuovi e sono
   esclusi da conteggi e percentuali; i tempi > 0 evitano valori negativi da
   comunicazioni precedenti alla pubblicazione.
@@ -46,9 +50,11 @@ il run ha bisogno degli output clean dei due support.
   filtro sul periodo coperto).
 - Verifica locale 2026-12-22 (closed 22/12 + comunicazioni 22/12): sintesi
   **24.385 bandi** / **5.158 enti**, 2.407 con comunicazioni (9,9%); serie
-  2025 (4.590 bandi, 393 con comunicazioni, 8,6%, mediana 38 gg) e 2026
-  (19.795, 2.014, 10,2%, mediana 30 gg); trasparenza 1.289 enti (924 a 0%);
+  2025 (4.590 bandi, 393 con comunicazioni, 8,6%, mediana 41 gg) e 2026
+  (19.795, 2.014, 10,2%, mediana 31 gg); trasparenza 1.289 enti (924 a 0%);
   tempi per ente 212, mediana 34,5 gg, max 327 gg; 346 righe comunicazioni
   (166 concorsi) hanno `concorso_id` non presente in open+closed (spesso
   recenti, in attesa del prossimo snapshot closed): restano fuori dal join,
-  non inventano righe.
+  non inventano righe. Mediane/medie dei tempi escludono i giorni <= 0
+  (comunicazioni precedenti alla pubblicazione); i conteggi restano su tutto
+  il perimetro.

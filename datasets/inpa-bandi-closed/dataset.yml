@@ -89,7 +89,7 @@ mart:
       mart_trend_anno:
         required_columns: [anno, num_bandi, posti_totali, enti_distinti]
         primary_key: [anno]
-        not_null: [anno, num_bandi, posti_totali, enti_distinti]
+        not_null: [anno, num_bandi, enti_distinti]
         ranges:
           num_bandi: {min: 1}
         min_rows: 1

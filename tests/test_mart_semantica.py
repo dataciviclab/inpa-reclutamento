@@ -7,6 +7,7 @@ from typing import Any
 
 import duckdb
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OPEN_SQL = REPO_ROOT / "datasets" / "inpa-bandi-open" / "sql"
@@ -163,3 +164,104 @@ def test_inpa_insight_serie_e_trasparenza() -> None:
     sintesi = run_mart(INSIGHT_SQL / "mart_sintesi.sql", columns, values)[0]
     assert sintesi["n_bandi"] == 3
     assert sintesi["n_con_comunicazioni"] == 2
+
+
+@pytest.mark.contract
+def test_inpa_insight_tempi_escludono_giorni_non_positivi() -> None:
+    """Mediane/medie ignorano giorni <=0, i conteggi restano su tutte le righe."""
+    base_cols = [
+        "data_pubblicazione",
+        "prima_comunicazione_fonte",
+        "is_graduatoria",
+        "is_likely_update",
+        "ha_comunicazioni",
+        "giorni_prima_comunicazione",
+    ]
+    base_vals = [
+        "(DATE '2026-01-01',DATE '2025-10-30',FALSE,FALSE,TRUE,20)",
+        "(DATE '2026-01-02',DATE '2025-10-30',FALSE,FALSE,TRUE,-10)",
+        "(DATE '2026-01-03',DATE '2025-10-30',FALSE,FALSE,TRUE,0)",
+        "(DATE '2026-01-04',DATE '2025-10-30',FALSE,FALSE,FALSE,NULL)",
+    ]
+    serie = run_mart(INSIGHT_SQL / "mart_serie_anno.sql", base_cols, ",".join(base_vals))[0]
+    assert serie["n_bandi"] == 4
+    assert serie["n_con_comunicazioni"] == 3
+    assert serie["pct_con_comunicazioni"] == pytest.approx(75.0)
+    assert serie["mediana_giorni"] == pytest.approx(20.0)
+
+    proc_cols = ["tipo_procedura", "id", *base_cols]
+    proc_vals = [
+        "('ESAMI','a',DATE '2026-01-01',DATE '2025-10-30',FALSE,FALSE,TRUE,20)",
+        "('ESAMI','b',DATE '2026-01-02',DATE '2025-10-30',FALSE,FALSE,TRUE,-10)",
+        "('ESAMI','c',DATE '2026-01-03',DATE '2025-10-30',FALSE,FALSE,TRUE,0)",
+        "('ESAMI','d',DATE '2026-01-04',DATE '2025-10-30',FALSE,FALSE,FALSE,NULL)",
+    ]
+    proc = run_mart(
+        INSIGHT_SQL / "mart_tempi_per_procedura.sql", proc_cols, ",".join(proc_vals)
+    )[0]
+    assert proc["n_bandi_totali"] == 4
+    assert proc["n_con_comunicazioni"] == 3
+    assert proc["pct_con_comunicazioni"] == pytest.approx(75.0)
+    assert proc["media_gg"] == 20
+    assert proc["mediana_gg"] == 20
+
+
+@pytest.mark.contract
+def test_mart_posti_totali_puo_essere_null_con_gruppo_senza_posti() -> None:
+    cases = [
+        (
+            OPEN_SQL / "mart_geografia_bandi.sql",
+            ["status", "regione", "num_posti", "ente", "is_graduatoria", "is_likely_update"],
+            "('OPEN','Lombardia',NULL,'Ente A',FALSE,FALSE)",
+        ),
+        (
+            OPEN_SQL / "mart_profili_ricercati.sql",
+            ["figura_ricercata", "num_posti", "ente", "status", "is_graduatoria", "is_likely_update"],
+            "('Istruttore amministrativo',NULL,'Ente A','OPEN',FALSE,FALSE)",
+        ),
+        (
+            OPEN_SQL / "mart_tipo_procedura.sql",
+            ["tipo_procedura", "num_posti", "ente", "status", "is_graduatoria", "is_likely_update"],
+            "('ESAMI',NULL,'Ente A','OPEN',FALSE,FALSE)",
+        ),
+        (
+            OPEN_SQL / "mart_trend_anno.sql",
+            ["data_pubblicazione", "num_posti", "ente", "is_graduatoria", "is_likely_update"],
+            "(DATE '2026-01-01',NULL,'Ente A',FALSE,FALSE)",
+        ),
+        (
+            CLOSED_SQL / "mart_trend_anno.sql",
+            ["data_pubblicazione", "num_posti", "ente", "is_graduatoria", "is_likely_update"],
+            "(DATE '2026-01-01',NULL,'Ente A',FALSE,FALSE)",
+        ),
+    ]
+    for sql_path, columns, values in cases:
+        rows = run_mart(sql_path, columns, values)
+        assert len(rows) == 1, sql_path
+        assert rows[0]["posti_totali"] is None, sql_path
+
+
+@pytest.mark.contract
+def test_not_null_posti_totali_non_dichiarato_dove_null_e_legittimo() -> None:
+    open_cfg = yaml.safe_load(
+        (REPO_ROOT / "datasets" / "inpa-bandi-open" / "dataset.yml").read_text()
+    )
+    closed_cfg = yaml.safe_load(
+        (REPO_ROOT / "datasets" / "inpa-bandi-closed" / "dataset.yml").read_text()
+    )
+    open_rules = open_cfg["mart"]["validate"]["table_rules"]
+    closed_rules = closed_cfg["mart"]["validate"]["table_rules"]
+    for rules, mart_names in (
+        (
+            open_rules,
+            [
+                "mart_trend_anno",
+                "mart_profili_ricercati",
+                "mart_geografia_bandi",
+                "mart_tipo_procedura",
+            ],
+        ),
+        (closed_rules, ["mart_trend_anno"]),
+    ):
+        for name in mart_names:
+            assert "posti_totali" not in rules[name]["not_null"], name
