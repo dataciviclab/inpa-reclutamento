@@ -61,16 +61,17 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
   datore. È il mart da usare per «quanti concorsi ha bandito il Comune X nel
   2026». `n_bandi` conta anche bandi senza `num_posti` (snapshot: 1.005 righe
   valide senza posti; `media_posti_per_bando` è sulla sola base non nulla).
-  Attenzione: 23 bandi sopra 5.000 posti valgono 251.157 dei 673.474 posti
-  validi (37,3%), quindi `posti_totali` è fortemente dominato da pochi bandi
-  nazionali/scolastici.
+  Attenzione: 23 bandi sopra 5.000 posti valgono 251.157 dei 670.661 posti
+  validi (37,4%), quindi `posti_totali` è fortemente dominato da pochi bandi
+  nazionali/scolastici; una parte di questi valori può includere albi/roster e
+  non solo posti a concorso.
 - `mart_ranking_regione` — nuovo, grano `[anno, regione]`; solo bandi con una
   singola regione (le righe multi-sede restano fuori). Copertura snapshot
   2026-12-22 sul perimetro valido: 67.386/75.239 bandi (89,6%) e
   213.752/670.661 posti (31,9%); restano fuori 6.943 righe con regione NULL e
-  910 multi-regione (inclusi 99 bandi con tutte le 17 regioni, che pesano molto
-  sui posti): il ranking non è rappresentativo dell’intero universo,
-  soprattutto per posti.
+  910 multi-regione (inclusi 13 bandi validi con tutte le 17 regioni, 15 nel
+  clean, che pesano molto sui posti): il ranking non è rappresentativo
+  dell’intero universo, soprattutto per posti.
 - `mart_composizione_categoria` — nuovo, grano `[anno, categoria]` con
   `quota_pct` calcolata sui bandi validi dell'anno (somma ~100 per anno,
   arrotondamenti).
@@ -85,10 +86,12 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
 - `status` = CLOSED su tutte le righe; 4.925 `is_likely_update`, 21
   `is_graduatoria`; 7.685 righe senza regione/provincia (di cui 5.123 senza
   `sedi`, il resto `Nazionale`); nessun `prov_no_reg`.
-- Per anno (validi): 2023 12.737 bandi / 100.225 posti, 2024 21.878 /
-  181.642, 2025 23.378 / 248.411, 2026 21.204 / 126.012. `data_pubblicazione`
-  NULL 2 (refusi anno 0002/0202), `ente` NULL 8, `categoria` NULL 5; nessuna
-  data >2100, nessun `num_posti`/salary non positivo, nessun titolo test.
+- Per anno (validi = esclusi `is_graduatoria`/`is_likely_update` e
+  `data_pubblicazione` non NULL): 2023 12.271 bandi / 100.225 posti, 2024
+  20.420 / 181.642, 2025 21.805 / 248.411, 2026 19.784 / 126.012.
+  `data_pubblicazione` NULL 2 (refusi anno 0002/0202), `ente` NULL 8,
+  `categoria` NULL 5; nessuna data >2100, nessun `num_posti`/salary non
+  positivo, nessun titolo test.
 - Fonte: restano righe con date scadenza lontane (2099) e qualche `data_scadenza`
   < `data_pubblicazione` nella fonte; il clean non le inventa, le tiene come
   arrivate (salvo anni fuori 2000-2100).

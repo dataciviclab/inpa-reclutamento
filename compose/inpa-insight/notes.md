@@ -29,7 +29,8 @@ il run ha bisogno degli output clean dei due support.
 - `mart_trasparenza_ente` — quota di bandi con almeno una comunicazione
   osservata per ente, con `HAVING COUNT(*) >= 5`, solo bandi già scaduti
   (`data_scadenza < CURRENT_DATE`) e validi. Dipende dalla data di esecuzione:
-  sullo snapshot 2026-12-22 il taglio al 22/11 dà 1.178 enti, al 22/12 1.289.
+  sul nostro snapshot locale 2026-12-22 il taglio al 22/12 dà 1.289 enti, al
+  22/11 (stesso snapshot) 1.178.
 - `mart_tempi_per_ente` — mediana giorni bando → prima comunicazione per ente
   (`HAVING >= 3`), solo giorni > 0; `min/max/media` inclusi.
 - `mart_serie_anno` — `mediana_giorni` calcolata solo sui giorni > 0; i conteggi
@@ -53,13 +54,18 @@ il run ha bisogno degli output clean dei due support.
   fuori dal canale inPA o pubblicare altrove. La fonte comunicazioni cresce
   molto nel tempo (5 a ott-2025, 214 a nov-2025, oltre 1.000 a nov-2026):
   la quota misura anche la copertura della fonte.
-- **2025 è parziale**: copertura dal 30/10 al 31/12 (circa due mesi) contro il
-  2026 pieno; non confrontare i livelli 2025 vs 2026 come se fossero anni
-  omogenei.
+- **2025 è parziale**: copertura dal 30/10 al 31/12 (circa due mesi); il 2026
+  è osservato fino alla data dello snapshot (22/12) e solo sui bandi già
+  chiusi. Non confrontare i livelli 2025 vs 2026 come se fossero anni omogenei.
 - **Tempi**: mediane e medie usano solo bandi con comunicazione già pubblicata
   e con `giorni_prima_comunicazione > 0`; le coorti recenti risultano più
-  rapide per costruzione (censura a destra: es. nov-2026 mediana 20 gg, massimo
-  osservabile 22). I conteggi restano su tutto il perimetro valido.
+  rapide per costruzione (censura a destra: es. per i bandi di novembre 2026 al
+  22/12 la finestra va da 22 giorni (pubblicati il 30/11) a 51 giorni
+  (pubblicati l'1/11); mediana 20 gg). In `mart_tempi_per_ente` anche i
+  conteggi (`n_bandi_con_comunicazioni`) e min/max riguardano solo i bandi con
+  giorni > 0 (HAVING >= 3); in `mart_serie_anno` e `mart_tempi_per_procedura`
+  i conteggi restano su tutto il perimetro valido e solo mediane/medie sono
+  filtrate.
 - **`mart_trasparenza_ente`** dipende da `CURRENT_DATE` (solo bandi scaduti):
   i valori cambiano tra un run e l'altro senza modifiche ai dati.
 - Sui bandi con comunicazioni, 6 casi hanno giorni negativi (comunicazione
@@ -84,4 +90,5 @@ il run ha bisogno degli output clean dei due support.
   recenti, in attesa del prossimo snapshot closed): restano fuori dal join,
   non inventano righe. Mediane/medie dei tempi escludono i giorni <= 0
   (48 righe, di cui 6 negative: comunicazioni precedenti alla pubblicazione);
-  i conteggi restano su tutto il perimetro.
+  in `mart_tempi_per_ente` sono filtrati anche i conteggi, in `mart_serie_anno`
+  e `mart_tempi_per_procedura` i conteggi restano su tutto il perimetro valido.

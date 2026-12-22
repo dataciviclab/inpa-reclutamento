@@ -272,6 +272,34 @@ def test_inpa_insight_tempi_escludono_giorni_non_positivi() -> None:
 
 
 @pytest.mark.contract
+def test_mart_tempi_per_ente_filtra_giorni_non_positivi() -> None:
+    """Senza il filtro > 0 il conteggio includerebbe i giorni negativi/zero."""
+    rows = run_mart(
+        INSIGHT_SQL / "mart_tempi_per_ente.sql",
+        columns=[
+            "ente",
+            "data_pubblicazione",
+            "prima_comunicazione_fonte",
+            "is_graduatoria",
+            "is_likely_update",
+            "giorni_prima_comunicazione",
+        ],
+        values=(
+            "('Ente A',DATE '2026-01-01',DATE '2025-10-30',FALSE,FALSE,10),"
+            "('Ente A',DATE '2026-01-02',DATE '2025-10-30',FALSE,FALSE,20),"
+            "('Ente A',DATE '2026-01-03',DATE '2025-10-30',FALSE,FALSE,30),"
+            "('Ente A',DATE '2026-01-04',DATE '2025-10-30',FALSE,FALSE,-100),"
+            "('Ente A',DATE '2026-01-05',DATE '2025-10-30',FALSE,FALSE,0)"
+        ),
+    )
+    assert len(rows) == 1
+    assert rows[0]["n_bandi_con_comunicazioni"] == 3
+    assert rows[0]["mediana_giorni"] == 20
+    assert rows[0]["min_giorni"] == 10
+    assert rows[0]["max_giorni"] == 30
+
+
+@pytest.mark.contract
 def test_mart_posti_totali_puo_essere_null_con_gruppo_senza_posti() -> None:
     cases = [
         (
