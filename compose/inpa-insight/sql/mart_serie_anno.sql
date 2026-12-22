@@ -1,4 +1,7 @@
--- Mart serie trasparenza per anno: quota bandi con comunicazioni e tempi mediani
+-- Mart serie trasparenza per anno: quota bandi con comunicazioni osservate e
+-- mediana dei giorni bando -> prima comunicazione (solo giorni > 0: le
+-- comunicazioni prima della pubblicazione non entrano nella mediana; i
+-- conteggi restano su tutti i bandi validi). 2025 è parziale (dal 30/10).
 SELECT
     EXTRACT(YEAR FROM data_pubblicazione) AS anno,
     COUNT(*) AS n_bandi,

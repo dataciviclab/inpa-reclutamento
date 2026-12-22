@@ -51,9 +51,10 @@ Discussion `dataciviclab/dataciviclab#456`.
   l'anno è tra 2000 e 2100 (scarta refusi come `2926-11-27`);
 - `num_posti` solo se positivo e non sentinella (tutti-`9`, >50.000 → NULL);
 - `salary_min`/`salary_max` solo se > 0;
-- record di prova della fonte esclusi se il titolo è `Test`/`Prova`/`Bando
-  test`/`Prova errore` o contiene la parola `test` (es. “Concorso TEST”): non
-  sono bandi reali;
+- record di prova della fonte esclusi solo per titoli-placeholder brevi o
+  marcatori espliciti (`Test`, `Prova`, `Bando test`, `Prova errore`, `_TEST`,
+  “non presentare candidature”): non si filtra la parola `test` dentro titoli
+  lunghi (es. “Crash test engineer”, “Test ed ottimizzazione del codice”);
 - `is_likely_update` copre anche `convocazione`, `ammessi`, `prova finale`,
   `prove concorsuali`, `pubblicazione … graduatoria`, `graduatoria finale`/
   `definitiva` (calendari, esiti e aggiornamenti con posti gonfiati).
@@ -81,11 +82,11 @@ di ranking/geografia escludono anche `is_graduatoria`. Regole in
 
 ## Verifiche
 
-- Run completo 2026-12-22 dopo i fix: **1.622 righe** clean, 29 colonne, 7/7
+- Run completo 2026-12-22 dopo i fix: **1.633 righe** clean, 29 colonne, 7/7
   mart validati, readiness `ready (8/8)`; `regione` NULL solo per 40 righe
   `Nazionale` + 1 senza `sedi`; 86 righe `is_likely_update`; nessuna data
   >2100, nessun `num_posti`/salary non positivo; titoli test filtrati. Trend
-  2026: 1.517 bandi / 32.074 posti.
+  2026: 1.528 bandi / 32.092 posti, 844 enti.
 - Test di contratto/harvest in `tests/test_harvest_bandi.py` e
   `tests/test_mart_semantica.py`; warning RAW `date_year_out_of_range` su
   `data_scadenza` 2926 resta visibile in RAW, il CLEAN lo azzera.

@@ -1,4 +1,6 @@
--- Mart tempi: tempo medio bando → prima comunicazione per ente
+-- Mart tempi: tempo medio bando → prima comunicazione per ente.
+-- Solo bandi con comunicazione già pubblicata e giorni > 0: le coorti recenti
+-- risultano più rapide per costruzione (censura a destra).
 SELECT
     ente,
     COUNT(*) AS n_bandi_con_comunicazioni,

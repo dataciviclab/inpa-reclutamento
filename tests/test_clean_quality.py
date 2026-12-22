@@ -74,6 +74,17 @@ def test_clean_filtra_test_date_sentinel_salary_e_stato(
             salary_max="2500",
         ),
         _base_row(id="test", titolo="Test da eliminare", status=status),
+        _base_row(id="test-brevissimo", titolo="Bando di test", status=status),
+        _base_row(
+            id="keep-crash-test",
+            titolo="Avviso di selezione pubblica per 1 Crash test engineer",
+            status=status,
+        ),
+        _base_row(
+            id="keep-terralba",
+            titolo="CONCORSO PUBBLICO, CON TEST AMMISSIONE E PROVA PRATICA",
+            status=status,
+        ),
         _base_row(
             id="update",
             titolo="Convocazione prova orale",
@@ -91,7 +102,9 @@ def test_clean_filtra_test_date_sentinel_salary_e_stato(
     ]
     out = {row["id"]: row for row in _run_clean(config_dir, rows)}
 
-    assert set(out) == {"valido", "update"}
+    assert set(out) == {"valido", "keep-crash-test", "keep-terralba", "update"}
+    assert out["keep-crash-test"]["is_likely_update"] is False
+    assert out["keep-terralba"]["is_likely_update"] is False
     assert out["valido"]["data_scadenza"] is None
     assert out["valido"]["num_posti"] == 5
     assert out["valido"]["salary_min"] == 1500
@@ -102,3 +115,45 @@ def test_clean_filtra_test_date_sentinel_salary_e_stato(
     assert out["update"]["num_posti"] is None
     assert out["update"]["salary_min"] is None
     assert out["update"]["salary_max"] is None
+
+
+@pytest.mark.policy
+def test_clean_procedural_updates_senza_falsi_positivi_su_interpello() -> None:
+    """`risultati.*prova` non deve attraversare un interpello con 'risultati idonei ... prova'."""
+    rows = [
+        _base_row(
+            id="interpello",
+            titolo=(
+                "INTERPELLO PER LA COPERTURA DI N. 1 POSTO RIVOLTO AI CANDIDATI "
+                "RISULTATI IDONEI NELL'ELENCO APPROVATO DALL'UNIONE, CON PROVA ORALE"
+            ),
+            status="CLOSED",
+        ),
+        _base_row(
+            id="risultati-prova",
+            titolo="USR Abruzzo - Concorso docenti - Risultati prova orale",
+            status="CLOSED",
+        ),
+        _base_row(
+            id="graduatorie-classe",
+            titolo="Graduatorie A018 - DDG 2939/2025",
+            status="CLOSED",
+        ),
+        _base_row(
+            id="integrazione-graduatorie",
+            titolo="AVVISO INTEGRAZIONE GRADUATORIE DI MERITO CON ELENCHI IDONEI",
+            status="CLOSED",
+        ),
+        _base_row(
+            id="consultazione-esiti",
+            titolo="USR Toscana - CONSULTAZIONE ESITI PROVA ORALE",
+            status="CLOSED",
+        ),
+    ]
+    out = {row["id"]: row for row in _run_clean("inpa-bandi-closed", rows)}
+
+    assert out["interpello"]["is_likely_update"] is False
+    assert out["risultati-prova"]["is_likely_update"] is True
+    assert out["graduatorie-classe"]["is_likely_update"] is True
+    assert out["integrazione-graduatorie"]["is_likely_update"] is True
+    assert out["consultazione-esiti"]["is_likely_update"] is True

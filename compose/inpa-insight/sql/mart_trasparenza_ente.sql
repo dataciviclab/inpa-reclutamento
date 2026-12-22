@@ -1,4 +1,7 @@
--- Mart trasparenza: % bandi con comunicazioni per ente
+-- Mart trasparenza: % bandi con comunicazioni osservate per ente.
+-- Non è un giudizio sugli enti: misura la quota di bandi con almeno una
+-- comunicazione pubblicata sul portale inPA (molti enti a 0% possono essere
+-- fuori dal canale). Dipende da CURRENT_DATE (data_scadenza < oggi).
 -- Gli aggiornamenti di procedura (calendari, rideterminazioni…) non sono
 -- bandi nuovi: esclusi dal denominatore, altrimenti la % viene diluita.
 SELECT

@@ -36,13 +36,16 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
   come proxy dell'apertura candidature; l'API non espone un campo «apertura»
   separato. `data_scadenza` = scadenza delle domande.
 - `allegatoMediaId` e campi interni null/vuoti non sono salvati nel clean.
-- 5.141 righe del clean non hanno `sedi` (snapshot 2026-11-25); 3.643 righe
-  hanno più di una regione o provincia (multi-sede).
+- 5.123 righe del clean non hanno `sedi` (snapshot 2026-12-22); 1.545 righe
+  hanno più regioni e 1.581 più province (multi-sede); 7.684 righe sono senza
+  regione/provincia (5.123 senza sedi + `Nazionale`, dopo la normalizzazione).
 
 ## Pulizia clean (qualità fonte)
 
 - stesse regole di `inpa-bandi-open`: alias regioni e provincia→regione,
-  date 2000-2100, `num_posti > 0`, `salary_* > 0`, esclusione titoli di prova,
+  date 2000-2100, `num_posti > 0`, `salary_* > 0`, esclusione di soli
+  titoli-placeholder brevi/marcatori espliciti (non la parola `test` in titoli
+  lunghi),
   `is_likely_update` esteso a `convocazione`/`ammessi`/`prova finale`/
   `pubblicazione graduatoria`/`graduatoria finale`;
 - il dataset tiene solo `status = 'CLOSED'` (l'API CLOSED può restituire
@@ -56,9 +59,18 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
 - `mart_ranking_ente` — nuovo, grano `[anno, ente]`: numero bandi validi,
   posti totali (somma non-null) e media posti; include i Comuni come ente
   datore. È il mart da usare per «quanti concorsi ha bandito il Comune X nel
-  2026». `n_bandi` conta anche bandi senza `num_posti`.
+  2026». `n_bandi` conta anche bandi senza `num_posti` (snapshot: 1.005 righe
+  valide senza posti; `media_posti_per_bando` è sulla sola base non nulla).
+  Attenzione: 23 bandi sopra 5.000 posti valgono 251.157 dei 673.474 posti
+  validi (37,3%), quindi `posti_totali` è fortemente dominato da pochi bandi
+  nazionali/scolastici.
 - `mart_ranking_regione` — nuovo, grano `[anno, regione]`; solo bandi con una
-  singola regione (le righe multi-sede restano fuori).
+  singola regione (le righe multi-sede restano fuori). Copertura snapshot
+  2026-12-22 sul perimetro valido: 67.386/75.239 bandi (89,6%) e
+  213.752/670.661 posti (31,9%); restano fuori 6.943 righe con regione NULL e
+  910 multi-regione (inclusi 99 bandi con tutte le 17 regioni, che pesano molto
+  sui posti): il ranking non è rappresentativo dell’intero universo,
+  soprattutto per posti.
 - `mart_composizione_categoria` — nuovo, grano `[anno, categoria]` con
   `quota_pct` calcolata sui bandi validi dell'anno (somma ~100 per anno,
   arrotondamenti).
@@ -67,15 +79,16 @@ fuori i concorsi pubblicati solo in Gazzetta Ufficiale, 4ª serie speciale
 
 ## Verifiche
 
-- Run completo 2026-12-22 dopo i fix: raw 80.230 → clean **80.156 righe**
-  (29 colonne), 4/4 mart validati, readiness `ready (8/8)`; 7.738 enti.
-- `status` = CLOSED su tutte le righe; 4.888 `is_likely_update`, 21
-  `is_graduatoria`; 7.684 righe senza regione/provincia (di cui 5.123 senza
+- Run completo 2026-12-22 dopo i fix: raw 80.231 → clean **80.173 righe**
+  (29 colonne, drop 0,07%), 4/4 mart validati, readiness `ready (8/8)`;
+  7.738 enti.
+- `status` = CLOSED su tutte le righe; 4.925 `is_likely_update`, 21
+  `is_graduatoria`; 7.685 righe senza regione/provincia (di cui 5.123 senza
   `sedi`, il resto `Nazionale`); nessun `prov_no_reg`.
-- Per anno: 2023 12.736 bandi / 100.222 posti, 2024 21.871 / 181.880, 2025
-  23.373 / 248.530, 2026 21.200 / 128.471 (validi). `data_pubblicazione` NULL
-  2 (refusi anno 0002/0202), `ente` NULL 8, `categoria` NULL 5; nessuna data
-  >2100, nessun `num_posti`/salary non positivo, nessun titolo di test.
+- Per anno (validi): 2023 12.737 bandi / 100.225 posti, 2024 21.878 /
+  181.642, 2025 23.378 / 248.411, 2026 21.204 / 126.012. `data_pubblicazione`
+  NULL 2 (refusi anno 0002/0202), `ente` NULL 8, `categoria` NULL 5; nessuna
+  data >2100, nessun `num_posti`/salary non positivo, nessun titolo test.
 - Fonte: restano righe con date scadenza lontane (2099) e qualche `data_scadenza`
   < `data_pubblicazione` nella fonte; il clean non le inventa, le tiene come
   arrivate (salvo anni fuori 2000-2100).

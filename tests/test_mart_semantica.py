@@ -8,6 +8,7 @@ from typing import Any
 import duckdb
 import pytest
 import yaml
+from toolkit.clean.validate import validate_clean
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OPEN_SQL = REPO_ROOT / "datasets" / "inpa-bandi-open" / "sql"
@@ -164,6 +165,70 @@ def test_inpa_insight_serie_e_trasparenza() -> None:
     sintesi = run_mart(INSIGHT_SQL / "mart_sintesi.sql", columns, values)[0]
     assert sintesi["n_bandi"] == 3
     assert sintesi["n_con_comunicazioni"] == 2
+
+
+@pytest.mark.contract
+def test_compose_clean_senza_comunicazioni_non_allarga_il_perimetro(tmp_path: Path) -> None:
+    """Senza comunicazioni prima_comunicazione_fonte è NULL: il clean must fail."""
+    con = duckdb.connect()
+    try:
+        bandi = tmp_path / "bandi.parquet"
+        com = tmp_path / "com.parquet"
+        con.execute(
+            f"""
+            COPY (
+                SELECT 'b1' AS id, 'C1' AS codice, 'Concorso' AS titolo,
+                       'fig' AS figura_ricercata, 'desc' AS descrizione,
+                       DATE '2026-01-01' AS data_pubblicazione,
+                       DATE '2026-02-01' AS data_scadenza,
+                       DATE '2026-01-01' AS data_visibilita,
+                       'ESAMI' AS tipo_procedura, 1 AS num_posti,
+                       FALSE AS is_graduatoria, FALSE AS is_likely_update,
+                       'CLOSED' AS status, 'Chiuso' AS status_label,
+                       'Concorso' AS categoria, NULL AS settore,
+                       'Lombardia' AS regione, 'Milano' AS provincia,
+                       'Ente A' AS ente, 'Ente A' AS enti_riferimento,
+                       'Concorso' AS categorie, NULL AS settori, 'Lombardia' AS sedi,
+                       1000.0 AS salary_min, 2000.0 AS salary_max,
+                       'https://example.test' AS link_inpa
+            ) TO '{bandi}' (FORMAT PARQUET)
+            """
+        )
+        con.execute(
+            f"""
+            COPY (
+                SELECT NULL::VARCHAR AS concorso_id, NULL::DATE AS data_pubblicazione,
+                       NULL::VARCHAR AS categoria WHERE FALSE
+            ) TO '{com}' (FORMAT PARQUET)
+            """
+        )
+        sql = (INSIGHT_SQL / "clean.sql").read_text()
+        sql = sql.replace("{support.bandi.clean}", str(bandi)).replace(
+            "{support.com.clean}", str(com)
+        )
+        con.execute(f"CREATE TABLE clean_input AS {sql}")
+        row = con.execute(
+            "SELECT prima_comunicazione_fonte, ha_comunicazioni FROM clean_input"
+        ).fetchone()
+        assert row == (None, False)
+        clean_parquet = tmp_path / "clean.parquet"
+        con.execute(f"COPY clean_input TO '{clean_parquet}' (FORMAT PARQUET)")
+    finally:
+        con.close()
+
+    cfg = yaml.safe_load(
+        (REPO_ROOT / "compose" / "inpa-insight" / "dataset.yml").read_text()
+    )
+    not_null = cfg["clean"]["validate"]["not_null"]
+    assert "prima_comunicazione_fonte" in not_null
+    result = validate_clean(
+        clean_parquet,
+        required=cfg["clean"]["required_columns"],
+        primary_key=cfg["clean"]["validate"]["primary_key"],
+        not_null=not_null,
+    )
+    assert result.ok is False
+    assert any("prima_comunicazione_fonte" in err for err in result.errors)
 
 
 @pytest.mark.contract

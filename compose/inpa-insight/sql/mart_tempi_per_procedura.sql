@@ -1,4 +1,8 @@
--- Mart tempi per procedura: tempo medio bando → prima comunicazione per tipo
+-- Mart tempi per procedura: tempo medio bando → prima comunicazione per tipo.
+-- Medie/mediane solo su bandi con comunicazione già pubblicata e giorni > 0:
+-- le coorti recenti risultano più rapide per costruzione (censura a destra).
+-- I conteggi (n_bandi_totali, n_con_comunicazioni, pct) restano su tutti i
+-- bandi validi del periodo.
 SELECT
     tipo_procedura,
     COUNT(DISTINCT id) AS n_bandi_totali,

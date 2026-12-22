@@ -40,10 +40,12 @@ WITH typed AS (
                     '|aggiornamento.*graduator|precisazion|contingente'
                     '|convocazione|ammessi|prova finale|prove concorsuali'
                     '|pubblicazione.*graduatoria|graduatoria finale|graduatoria definitiva'
-                    '|calendari.*prova|estrazione.*prova|sorteggio.*prova|ammissione.*prova'
-                    '|risultati.*prova|comunicazione.*prova|^prova orale|prova orale suppletiva'
-                    '|^graduatoria|graduatoria del concorso|graduatoria di cui'
-                    '|ulteriore integrazione graduatoria'
+                    '|calendari.*prova|estrazione.*prova|sorteggio.*prova'
+                    '|ammissione +(alla +|candidat[oi].*)?prova'
+                    '|risultati +(della +|del +|di +)?prova|comunicazione.*prova|^prova orale'
+                    '|prova orale suppletiva|^graduatoria|graduatoria del concorso|graduatoria di cui'
+                    '|ulteriore integrazione graduatoria|^graduatorie +[a-z]{1,2}[0-9]{2,3}'
+                    '|integrazione graduatorie|consultazione.*esiti|esiti +(della +|del +|di +)?prova'
              )
              THEN TRUE ELSE FALSE END                                        AS is_likely_update,
         normalize_string(status)                                                AS status,
@@ -75,11 +77,15 @@ SELECT
     salary_min, salary_max, link_inpa, link_reindirizzamento
 FROM typed
 WHERE status = 'CLOSED'
-  -- La fonte contiene record di prova creati dagli enti (titoli "Test", "prova",
-  -- "Bando test"...): non sono bandi reali e sporcano conteggi e posti.
+  -- Record di prova creati dagli enti: solo titoli-placeholder brevi o
+  -- marcatori espliciti. NON filtrare la parola "test" dentro titoli lunghi
+  -- (es. "Crash test engineer", "Test ed ottimizzazione del codice").
   AND NOT regexp_matches(
       lower(trim(titolo)),
-      '(^|[^a-z])test([^a-z]|$)|^prova$|^prova errore$'
+      '^(test|prova|prova errore|test da eliminare|test +bando +asi'
+      '|annullato *- *test|bando[ -]+(di[ -]+)?test|concorso +test|test[ _-]*[0-9]+'
+      '|bagno a ripoli test pagamento|istruttore di vigilanza *- *test)$'
+      '|_test$|non presentare candidature|non inviare domande'
   )
 -- La paginazione parallela può far comparire lo stesso bando su due pagine
 -- se inPA aggiorna l'indice tra una richiesta e l'altra. PK = id.

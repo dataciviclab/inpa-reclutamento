@@ -1,5 +1,7 @@
 -- Mart sintesi trasparenza: totali e quota bandi con almeno una comunicazione
--- (riga singola, nessuna PK naturale; esclusi update di procedura e graduatorie)
+-- OSSERVATA sul portale (non un giudizio sugli enti: molti enti a 0% possono
+-- essere fuori dal canale inPA). Riga singola, nessuna PK naturale; esclusi
+-- update di procedura e graduatorie. Il perimetro parte da prima_comunicazione_fonte.
 SELECT
     COUNT(*) AS n_bandi,
     COUNT(DISTINCT ente) AS n_enti,

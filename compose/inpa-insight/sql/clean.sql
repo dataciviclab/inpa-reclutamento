@@ -25,6 +25,9 @@ periodo_comunicazioni AS (
     -- Prima data coperta dalla fonte comunicazioni: le metriche di trasparenza
     -- e tempi si limitano ai bandi pubblicati da quel giorno (altrimenti gli
     -- anni senza copertura della fonte risultano a 0% per costruzione).
+    -- Se la fonte comunicazioni è vuota il MIN è NULL: il clean.validation
+    -- (not_null su prima_comunicazione_fonte) fa fallire il run in modo
+    -- esplicito, senza allargare il perimetro a tutti i bandi.
     SELECT MIN(data_pubblicazione) AS prima_comunicazione_fonte
     FROM read_parquet('{support.com.clean}')
 )
@@ -39,7 +42,7 @@ SELECT
         WHEN c.prima_comunicazione IS NOT NULL AND b.data_pubblicazione IS NOT NULL
         THEN DATE_DIFF('day', b.data_pubblicazione, c.prima_comunicazione)
     END AS giorni_prima_comunicazione,
-    COALESCE(p.prima_comunicazione_fonte, DATE '1900-01-01') AS prima_comunicazione_fonte
+    p.prima_comunicazione_fonte AS prima_comunicazione_fonte
 FROM bandi b
 LEFT JOIN comunicazioni c ON b.id = c.concorso_id
 CROSS JOIN periodo_comunicazioni p

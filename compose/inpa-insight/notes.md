@@ -26,9 +26,10 @@ il run ha bisogno degli output clean dei due support.
 - `mart_serie_anno` — nuovo, grano `[anno]` di pubblicazione: bandi,
   comunicazioni, quota con comunicazioni, mediana dei giorni bando → prima
   comunicazione.
-- `mart_trasparenza_ente` — quota di bandi con comunicazioni per ente, con
-  `HAVING COUNT(*) >= 5`, solo bandi già scaduti (`data_scadenza < CURRENT_DATE`)
-  e validi.
+- `mart_trasparenza_ente` — quota di bandi con almeno una comunicazione
+  osservata per ente, con `HAVING COUNT(*) >= 5`, solo bandi già scaduti
+  (`data_scadenza < CURRENT_DATE`) e validi. Dipende dalla data di esecuzione:
+  sullo snapshot 2026-12-22 il taglio al 22/11 dà 1.178 enti, al 22/12 1.289.
 - `mart_tempi_per_ente` — mediana giorni bando → prima comunicazione per ente
   (`HAVING >= 3`), solo giorni > 0; `min/max/media` inclusi.
 - `mart_serie_anno` — `mediana_giorni` calcolata solo sui giorni > 0; i conteggi
@@ -40,6 +41,32 @@ il run ha bisogno degli output clean dei due support.
 - Denominatore: gli aggiornamenti di procedura non sono bandi nuovi e sono
   esclusi da conteggi e percentuali; i tempi > 0 evitano valori negativi da
   comunicazioni precedenti alla pubblicazione.
+- Se la fonte comunicazioni è vuota, `prima_comunicazione_fonte` è NULL e la
+  validazione CLEAN (`not_null`) fa fallire esplicitamente il run: non si
+  allarga il perimetro a tutti i bandi con un fallback inventato.
+
+## Limiti dell'indicatore (da leggere prima della scheda)
+
+- **`pct_trasparenza` / `pct_con_comunicazioni`** = quota di bandi con almeno
+  una comunicazione **osservata sul portale inPA**, non un giudizio sugli enti:
+  molti enti a 0% (università, ricerca, ecc.) possono essere semplicemente
+  fuori dal canale inPA o pubblicare altrove. La fonte comunicazioni cresce
+  molto nel tempo (5 a ott-2025, 214 a nov-2025, oltre 1.000 a nov-2026):
+  la quota misura anche la copertura della fonte.
+- **2025 è parziale**: copertura dal 30/10 al 31/12 (circa due mesi) contro il
+  2026 pieno; non confrontare i livelli 2025 vs 2026 come se fossero anni
+  omogenei.
+- **Tempi**: mediane e medie usano solo bandi con comunicazione già pubblicata
+  e con `giorni_prima_comunicazione > 0`; le coorti recenti risultano più
+  rapide per costruzione (censura a destra: es. nov-2026 mediana 20 gg, massimo
+  osservabile 22). I conteggi restano su tutto il perimetro valido.
+- **`mart_trasparenza_ente`** dipende da `CURRENT_DATE` (solo bandi scaduti):
+  i valori cambiano tra un run e l'altro senza modifiche ai dati.
+- Sui bandi con comunicazioni, 6 casi hanno giorni negativi (comunicazione
+  datata prima della pubblicazione; 48 righe con giorni <= 0): le mediane li
+  escludono (`> 0`), i conteggi li includono.
+- Le comunicazioni orfane rispetto a open+closed (concorsi non presenti negli
+  snapshot correnti, spesso recenti) restano fuori dal join.
 
 ## Regole e verifiche
 
@@ -49,12 +76,12 @@ il run ha bisogno degli output clean dei due support.
 - Test SQL su clean sintetico in `tests/test_mart_semantica.py` (incluso il
   filtro sul periodo coperto).
 - Verifica locale 2026-12-22 (closed 22/12 + comunicazioni 22/12): sintesi
-  **24.385 bandi** / **5.158 enti**, 2.407 con comunicazioni (9,9%); serie
-  2025 (4.590 bandi, 393 con comunicazioni, 8,6%, mediana 41 gg) e 2026
-  (19.795, 2.014, 10,2%, mediana 31 gg); trasparenza 1.289 enti (924 a 0%);
+  **24.375 bandi** / **5.160 enti**, 2.407 con comunicazioni (9,9%); serie
+  2025 (4.591 bandi, 393 con comunicazioni, 8,6%, mediana 41 gg) e 2026
+  (19.784, 2.014, 10,2%, mediana 31 gg); trasparenza 1.289 enti (924 a 0%);
   tempi per ente 212, mediana 34,5 gg, max 327 gg; 346 righe comunicazioni
   (166 concorsi) hanno `concorso_id` non presente in open+closed (spesso
   recenti, in attesa del prossimo snapshot closed): restano fuori dal join,
   non inventano righe. Mediane/medie dei tempi escludono i giorni <= 0
-  (comunicazioni precedenti alla pubblicazione); i conteggi restano su tutto
-  il perimetro.
+  (48 righe, di cui 6 negative: comunicazioni precedenti alla pubblicazione);
+  i conteggi restano su tutto il perimetro.

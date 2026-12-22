@@ -6,7 +6,7 @@ schema_version: 1
 
 dataset:
   name: "inpa_insight"
-  description: "Analisi cross-dataset inPA: trasparenza degli enti (bandi chiusi con comunicazioni di procedura) e tempi bando → prima comunicazione."
+  description: "Analisi cross-dataset inPA: quota di bandi chiusi con almeno una comunicazione osservata sul portale (non un giudizio sugli enti) e tempi bando → prima comunicazione; perimetro dal 2025-10-30, prima data coperta dalla fonte comunicazioni."
   source_id: "inpa_reclutamento"
   tags: [pa, concorsi, reclutamento, trasparenza, compose]
   category: pa
@@ -50,7 +50,7 @@ clean:
       prima_comunicazione_fonte,
     ]
   validate:
-    not_null: [id, ha_comunicazioni]
+    not_null: [id, ha_comunicazioni, prima_comunicazione_fonte]
     primary_key: [id]
     min_rows: 10000
 
