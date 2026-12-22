@@ -9,6 +9,7 @@ WITH typed AS (
         normalize_string(titolo)                                                AS titolo,
         normalize_string(figura_ricercata)                                      AS figura_ricercata,
         TRY_CAST(normalize_string(descrizione) AS VARCHAR)                      AS descrizione,
+        TRY_CAST(normalize_string(descrizione_completa) AS VARCHAR)             AS descrizione_completa,
         CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_pubblicazione AS DATE)) >= 2000
              THEN TRY_CAST(data_pubblicazione AS DATE) END                      AS data_pubblicazione,
         CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_scadenza AS DATE)) >= 2000
@@ -16,6 +17,7 @@ WITH typed AS (
         CASE WHEN EXTRACT(YEAR FROM TRY_CAST(data_visibilita AS DATE)) >= 2000
              THEN TRY_CAST(data_visibilita AS DATE) END                         AS data_visibilita,
         normalize_string(tipo_procedura)                                        AS tipo_procedura,
+        normalize_string(tipi_procedure_gruppo)                                 AS tipi_procedure_gruppo,
         -- Sentinelle num_posti: due categorie di valori non reali
         -- 1) Valori "tutti 9" (9999/99999/999999): usati come N/D per gli "Elenchi di Idonei"
         -- 2) Valori > 50.000: graduatorie provinciali MIUR (aggiornamento liste, non bandi reali)
@@ -53,16 +55,18 @@ WITH typed AS (
         normalize_string(sedi)                                                  AS sedi,
         cast_double(salary_min)                                                 AS salary_min,
         cast_double(salary_max)                                                 AS salary_max,
-        normalize_string(link_inpa)                                             AS link_inpa
+        normalize_string(link_inpa)                                             AS link_inpa,
+        normalize_string(link_reindirizzamento)                                 AS link_reindirizzamento
     FROM raw_input
 )
 SELECT
-    id, codice, titolo, figura_ricercata, descrizione,
-    data_pubblicazione, data_scadenza, data_visibilita, tipo_procedura, num_posti,
+    id, codice, titolo, figura_ricercata, descrizione, descrizione_completa,
+    data_pubblicazione, data_scadenza, data_visibilita, tipo_procedura,
+    tipi_procedure_gruppo, num_posti,
     is_graduatoria, is_likely_update,
     status, status_label, categoria, settore, regione, provincia, ente,
     enti_riferimento, categorie, settori, sedi,
-    salary_min, salary_max, link_inpa
+    salary_min, salary_max, link_inpa, link_reindirizzamento
 FROM typed
 -- Dedup per PK: la paginazione parallela può duplicare un bando se l'API
 -- aggiorna tra due richieste (stesso motivo di inpa-bandi-closed).

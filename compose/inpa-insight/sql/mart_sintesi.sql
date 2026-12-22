@@ -1,0 +1,13 @@
+-- Mart sintesi trasparenza: totali e quota bandi con almeno una comunicazione
+-- (riga singola, nessuna PK naturale; esclusi update di procedura e graduatorie)
+SELECT
+    COUNT(*) AS n_bandi,
+    COUNT(DISTINCT ente) AS n_enti,
+    COALESCE(SUM(CASE WHEN ha_comunicazioni THEN 1 ELSE 0 END), 0) AS n_con_comunicazioni,
+    ROUND(
+        100.0 * COALESCE(SUM(CASE WHEN ha_comunicazioni THEN 1 ELSE 0 END), 0) / NULLIF(COUNT(*), 0),
+        1
+    ) AS pct_con_comunicazioni
+FROM clean_input
+WHERE NOT is_graduatoria
+  AND NOT is_likely_update

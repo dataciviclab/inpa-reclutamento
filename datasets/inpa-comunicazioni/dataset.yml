@@ -18,6 +18,8 @@ raw:
   sources:
     - name: "inpa_comunicazioni"
       type: "script"
+      purpose: api_harvest
+      reason: "Harvest API pubblica non documentata inPA delle comunicazioni di procedura (search paginato)"
       client:
         timeout: 600
       args:
@@ -42,22 +44,40 @@ clean:
 
 mart:
   tables:
+    - name: "mart_sintesi"
+      sql: "sql/mart_sintesi.sql"
+    - name: "mart_serie_anno"
+      sql: "sql/mart_serie_anno.sql"
     - name: "mart_esiti_per_categoria"
       sql: "sql/mart_esiti_per_categoria.sql"
     - name: "mart_esiti_per_ente"
       sql: "sql/mart_esiti_per_ente.sql"
   required_tables:
+    - "mart_sintesi"
+    - "mart_serie_anno"
     - "mart_esiti_per_categoria"
     - "mart_esiti_per_ente"
   validate:
     table_rules:
+      mart_sintesi:
+        required_columns: [n_comunicazioni, n_concorsi, enti_distinti, categorie_distinte, prima_data, ultima_data]
+        # tabella a riga singola: nessuna chiave naturale (deroga documentata in notes.md)
+        not_null: [n_comunicazioni, n_concorsi, enti_distinti, categorie_distinte]
+        min_rows: 1
+      mart_serie_anno:
+        required_columns: [anno, n_comunicazioni, n_concorsi, enti_distinti]
+        primary_key: [anno]
+        not_null: [anno, n_comunicazioni, n_concorsi, enti_distinti]
+        min_rows: 1
       mart_esiti_per_categoria:
         required_columns: [categoria, num_comunicazioni]
         primary_key: [categoria]
+        not_null: [categoria, num_comunicazioni]
         min_rows: 5
       mart_esiti_per_ente:
         required_columns: [ente, num_comunicazioni]
         primary_key: [ente]
+        not_null: [ente, num_comunicazioni]
         min_rows: 5
 
 validation:

@@ -136,11 +136,13 @@ def _flatten(item: dict) -> dict:
         "codice": item.get("codice"),
         "titolo": item.get("titolo"),
         "descrizione": _clean_html(item.get("descrizioneBreve") or item.get("descrizione")),
+        "descrizione_completa": _clean_html(item.get("descrizione")),
         "figura_ricercata": item.get("figuraRicercata"),
         "data_pubblicazione": item.get("dataPubblicazione"),
         "data_scadenza": item.get("dataScadenza"),
         "data_visibilita": item.get("dataVisibilita"),
         "tipo_procedura": item.get("tipoProcedura"),
+        "tipi_procedure_gruppo": _join(item.get("tipiProcedureGruppo")),
         "num_posti": item.get("numPosti"),
         "status": item.get("calculatedStatus"),
         "status_label": item.get("statusLabel"),
@@ -166,6 +168,7 @@ def _flatten(item: dict) -> dict:
         "salary_min": item.get("salaryMin"),
         "salary_max": item.get("salaryMax"),
         "link_inpa": INPA_LINK_TEMPLATE.format(id=item_id) if item_id else None,
+        "link_reindirizzamento": item.get("linkReindirizzamento"),
     }
 
 

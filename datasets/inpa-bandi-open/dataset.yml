@@ -17,6 +17,8 @@ raw:
   sources:
     - name: "inpa_open"
       type: "script"
+      purpose: api_harvest
+      reason: "Harvest API pubblica non documentata inPA (search-better, status OPEN) con paginazione"
       client:
         timeout: 300
       args:
@@ -33,7 +35,7 @@ clean:
     header: true
     delim: ","
     encoding: "utf-8"
-  required_columns: [id, codice, titolo, figura_ricercata, data_pubblicazione, data_scadenza, num_posti, is_graduatoria, is_likely_update, tipo_procedura, categoria, settore, regione, provincia, ente, status, status_label, salary_min, salary_max, link_inpa]
+  required_columns: [id, codice, titolo, figura_ricercata, descrizione, descrizione_completa, data_pubblicazione, data_scadenza, num_posti, is_graduatoria, is_likely_update, tipo_procedura, tipi_procedure_gruppo, categoria, settore, regione, provincia, ente, status, status_label, salary_min, salary_max, link_inpa, link_reindirizzamento]
   validate:
     not_null: [id, titolo]
     primary_key: [id]
@@ -41,6 +43,8 @@ clean:
 
 mart:
   tables:
+    - name: "mart_ranking_ente"
+      sql: "sql/mart_ranking_ente.sql"
     - name: "mart_trend_anno"
       sql: "sql/mart_trend_anno.sql"
     - name: "mart_scadenze_calendario"
@@ -54,6 +58,7 @@ mart:
     - name: "mart_tipo_procedura"
       sql: "sql/mart_tipo_procedura.sql"
   required_tables:
+    - "mart_ranking_ente"
     - "mart_trend_anno"
     - "mart_scadenze_calendario"
     - "mart_enti"
@@ -62,29 +67,46 @@ mart:
     - "mart_tipo_procedura"
   validate:
     table_rules:
+      mart_ranking_ente:
+        required_columns: [anno, ente, n_bandi, posti_totali, media_posti_per_bando]
+        primary_key: [anno, ente]
+        not_null: [anno, ente, n_bandi]
+        ranges:
+          n_bandi: {min: 1}
+        min_rows: 100
       mart_trend_anno:
         required_columns: [anno, num_bandi, posti_totali, enti_distinti]
         primary_key: [anno]
+        not_null: [anno, num_bandi, posti_totali, enti_distinti]
+        ranges:
+          num_bandi: {min: 1}
         min_rows: 1
       mart_scadenze_calendario:
         required_columns: [data_scadenza, num_bandi, posti_totali, enti_diversi, categorie]
         primary_key: [data_scadenza]
+        not_null: [data_scadenza, num_bandi, enti_diversi]
+        ranges:
+          num_bandi: {min: 1}
         min_rows: 1
       mart_enti:
         required_columns: [ente, totale_bandi, totale_posti, media_posti_per_bando]
         primary_key: [ente]
+        not_null: [ente, totale_bandi, totale_posti, media_posti_per_bando]
         min_rows: 1
       mart_profili_ricercati:
         required_columns: [profilo, n_bandi, posti_totali, enti_diversi]
         primary_key: [profilo]
+        not_null: [profilo, n_bandi, posti_totali, enti_diversi]
         min_rows: 1
       mart_geografia_bandi:
         required_columns: [regione, n_bandi, posti_totali, enti_diversi]
         primary_key: [regione]
+        not_null: [regione, n_bandi, posti_totali, enti_diversi]
         min_rows: 1
       mart_tipo_procedura:
         required_columns: [tipo_procedura, n_bandi, posti_totali, enti_diversi]
         primary_key: [tipo_procedura]
+        not_null: [tipo_procedura, n_bandi, posti_totali, enti_diversi]
         min_rows: 1
 
 validation:
