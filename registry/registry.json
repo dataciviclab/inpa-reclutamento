@@ -26,7 +26,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 78138
+        "2026": 80173
       },
       "columns": [
         {
@@ -55,6 +55,11 @@
           "role": "dimension"
         },
         {
+          "name": "descrizione_completa",
+          "type": "VARCHAR",
+          "role": "dimension"
+        },
+        {
           "name": "data_pubblicazione",
           "type": "DATE",
           "role": "dimension"
@@ -71,6 +76,11 @@
         },
         {
           "name": "tipo_procedura",
+          "type": "VARCHAR",
+          "role": "dimension"
+        },
+        {
+          "name": "tipi_procedure_gruppo",
           "type": "VARCHAR",
           "role": "dimension"
         },
@@ -160,13 +170,21 @@
           "name": "link_inpa",
           "type": "VARCHAR",
           "role": "dimension"
+        },
+        {
+          "name": "link_reindirizzamento",
+          "type": "VARCHAR",
+          "role": "dimension"
         }
       ],
       "mart_refs": [
-        "inpa_bandi_closed__mart_trend_anno"
+        "inpa_bandi_closed__mart_trend_anno",
+        "inpa_bandi_closed__mart_ranking_ente",
+        "inpa_bandi_closed__mart_ranking_regione",
+        "inpa_bandi_closed__mart_composizione_categoria"
       ],
       "last_run": {
-        "at": "2026-11-25T08:25:22.443223+00:00",
+        "at": "2026-12-22T19:32:11.698503+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -188,7 +206,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 1605
+        "2026": 1634
       },
       "columns": [
         {
@@ -217,6 +235,11 @@
           "role": "dimension"
         },
         {
+          "name": "descrizione_completa",
+          "type": "VARCHAR",
+          "role": "dimension"
+        },
+        {
           "name": "data_pubblicazione",
           "type": "DATE",
           "role": "dimension"
@@ -233,6 +256,11 @@
         },
         {
           "name": "tipo_procedura",
+          "type": "VARCHAR",
+          "role": "dimension"
+        },
+        {
+          "name": "tipi_procedure_gruppo",
           "type": "VARCHAR",
           "role": "dimension"
         },
@@ -322,9 +350,15 @@
           "name": "link_inpa",
           "type": "VARCHAR",
           "role": "dimension"
+        },
+        {
+          "name": "link_reindirizzamento",
+          "type": "VARCHAR",
+          "role": "dimension"
         }
       ],
       "mart_refs": [
+        "inpa_bandi_open__mart_ranking_ente",
         "inpa_bandi_open__mart_trend_anno",
         "inpa_bandi_open__mart_scadenze_calendario",
         "inpa_bandi_open__mart_enti",
@@ -333,7 +367,7 @@
         "inpa_bandi_open__mart_tipo_procedura"
       ],
       "last_run": {
-        "at": "2026-12-22T13:40:34.705177+00:00",
+        "at": "2026-12-22T19:31:56.259936+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -355,7 +389,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 8176
+        "2026": 8202
       },
       "columns": [
         {
@@ -400,11 +434,13 @@
         }
       ],
       "mart_refs": [
+        "inpa_comunicazioni__mart_sintesi",
+        "inpa_comunicazioni__mart_serie_anno",
         "inpa_comunicazioni__mart_esiti_per_categoria",
         "inpa_comunicazioni__mart_esiti_per_ente"
       ],
       "last_run": {
-        "at": "2026-12-22T13:40:53.348209+00:00",
+        "at": "2026-12-22T19:37:58.205628+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -412,6 +448,7 @@
     {
       "slug": "inpa_insight",
       "name": "Inpa Insight",
+      "description": "Analisi cross-dataset inPA: quota di bandi chiusi con almeno una comunicazione osservata sul portale (non un giudizio sugli enti) e tempi bando → prima comunicazione; perimetro dal 2025-10-30, prima data coperta dalla fonte comunicazioni.",
       "source_id": "inpa_reclutamento",
       "tags": [
         "pa",
@@ -426,7 +463,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 78138
+        "2026": 80173
       },
       "columns": [
         {
@@ -590,21 +627,61 @@
           "name": "giorni_prima_comunicazione",
           "type": "BIGINT",
           "role": "metric"
+        },
+        {
+          "name": "prima_comunicazione_fonte",
+          "type": "DATE",
+          "role": "dimension"
         }
       ],
       "mart_refs": [
+        "inpa_insight__mart_sintesi",
+        "inpa_insight__mart_serie_anno",
         "inpa_insight__mart_tempi_per_ente",
         "inpa_insight__mart_trasparenza_ente",
         "inpa_insight__mart_tempi_per_procedura"
       ],
       "last_run": {
-        "at": "2026-11-25T08:33:10.723009+00:00",
+        "at": "2026-12-22T19:39:28.725945+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
     }
   ],
   "marts": [
+    {
+      "slug": "inpa_bandi_closed__mart_composizione_categoria",
+      "dataset": "inpa_bandi_closed",
+      "table": "mart_composizione_categoria",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno",
+        "categoria"
+      ]
+    },
+    {
+      "slug": "inpa_bandi_closed__mart_ranking_ente",
+      "dataset": "inpa_bandi_closed",
+      "table": "mart_ranking_ente",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno",
+        "ente"
+      ]
+    },
+    {
+      "slug": "inpa_bandi_closed__mart_ranking_regione",
+      "dataset": "inpa_bandi_closed",
+      "table": "mart_ranking_regione",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno",
+        "regione"
+      ]
+    },
     {
       "slug": "inpa_bandi_closed__mart_trend_anno",
       "dataset": "inpa_bandi_closed",
@@ -643,6 +720,17 @@
       "year": 2026,
       "primary_key": [
         "profilo"
+      ]
+    },
+    {
+      "slug": "inpa_bandi_open__mart_ranking_ente",
+      "dataset": "inpa_bandi_open",
+      "table": "mart_ranking_ente",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno",
+        "ente"
       ]
     },
     {
@@ -696,6 +784,40 @@
       ]
     },
     {
+      "slug": "inpa_comunicazioni__mart_serie_anno",
+      "dataset": "inpa_comunicazioni",
+      "table": "mart_serie_anno",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno"
+      ]
+    },
+    {
+      "slug": "inpa_comunicazioni__mart_sintesi",
+      "dataset": "inpa_comunicazioni",
+      "table": "mart_sintesi",
+      "layout": "year",
+      "year": 2026
+    },
+    {
+      "slug": "inpa_insight__mart_serie_anno",
+      "dataset": "inpa_insight",
+      "table": "mart_serie_anno",
+      "layout": "year",
+      "year": 2026,
+      "primary_key": [
+        "anno"
+      ]
+    },
+    {
+      "slug": "inpa_insight__mart_sintesi",
+      "dataset": "inpa_insight",
+      "table": "mart_sintesi",
+      "layout": "year",
+      "year": 2026
+    },
+    {
       "slug": "inpa_insight__mart_tempi_per_ente",
       "dataset": "inpa_insight",
       "table": "mart_tempi_per_ente",
@@ -728,53 +850,18 @@
   ],
   "checks": [
     {
-      "id": "inpa_insight",
-      "status": "warn",
-      "detail": "clean.required_columns o clean.validate.not_null assenti",
-      "action": "dichiarare le colonne attese e i vincoli not_null",
-      "rule": "missing_clean_validation"
-    },
-    {
-      "id": "inpa_insight",
-      "status": "warn",
-      "detail": "dataset.description assente",
-      "action": "aggiungere una descrizione di perimetro e unità di analisi",
-      "rule": "missing_description"
-    },
-    {
-      "id": "inpa_bandi_closed",
-      "status": "warn",
-      "detail": "notes.md assente",
-      "action": "documentare fonte, grano, qualità e quirk del dataset",
-      "rule": "missing_notes"
-    },
-    {
-      "id": "inpa_bandi_open",
-      "status": "warn",
-      "detail": "notes.md assente",
-      "action": "documentare fonte, grano, qualità e quirk del dataset",
-      "rule": "missing_notes"
-    },
-    {
       "id": "inpa_comunicazioni",
       "status": "warn",
-      "detail": "notes.md assente",
-      "action": "documentare fonte, grano, qualità e quirk del dataset",
-      "rule": "missing_notes"
+      "detail": "mart senza required_columns/primary_key: mart_sintesi",
+      "action": "completare mart.validate.table_rules per ogni tabella pubblica",
+      "rule": "missing_mart_validation"
     },
     {
       "id": "inpa_insight",
       "status": "warn",
-      "detail": "notes.md assente",
-      "action": "documentare fonte, grano, qualità e quirk del dataset",
-      "rule": "missing_notes"
-    },
-    {
-      "id": "inpa_insight",
-      "status": "warn",
-      "detail": "clean.validate.primary_key assente: nessun controllo duplicati",
-      "action": "dichiarare la chiave naturale o motivare la deroga in notes.md",
-      "rule": "missing_primary_key"
+      "detail": "mart senza required_columns/primary_key: mart_sintesi",
+      "action": "completare mart.validate.table_rules per ogni tabella pubblica",
+      "rule": "missing_mart_validation"
     }
   ],
   "codelists": []
