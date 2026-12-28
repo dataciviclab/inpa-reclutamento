@@ -2,7 +2,7 @@
   "schema_version": 2,
   "repo": "inpa-reclutamento",
   "source_repo": "dataciviclab/inpa-reclutamento",
-  "updated_at": "2026-12-27",
+  "updated_at": "2026-12-28",
   "gcs": {
     "clean": "year",
     "prefix": "inpa-reclutamento/"
@@ -206,7 +206,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 1678
+        "2026": 1663
       },
       "columns": [
         {
@@ -367,7 +367,7 @@
         "inpa_bandi_open__mart_tipo_procedura"
       ],
       "last_run": {
-        "at": "2026-12-27T12:50:03.896451+00:00",
+        "at": "2026-12-28T15:50:27.430168+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -389,7 +389,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 8298
+        "2026": 8326
       },
       "columns": [
         {
@@ -440,7 +440,7 @@
         "inpa_comunicazioni__mart_esiti_per_ente"
       ],
       "last_run": {
-        "at": "2026-12-27T12:50:18.718859+00:00",
+        "at": "2026-12-28T15:50:37.324381+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
