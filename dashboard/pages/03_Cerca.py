@@ -2,6 +2,7 @@ import re
 
 import pandas as pd
 import streamlit as st
+from logic import stato_effettivo
 from sources import (
     count_bandi,
     fmt_num,
@@ -9,9 +10,13 @@ from sources import (
     load_comunicazioni_bando,
     load_regioni,
     search_bandi,
+    ultimo_aggiornamento,
 )
 
 st.title("🔍 Cerca Bandi")
+agg = ultimo_aggiornamento()
+if agg:
+    st.caption(f"Snapshot settimanale · pubblicazioni fino al {agg}")
 
 params = st.query_params
 detail_id = params.get("id", None)
@@ -31,9 +36,11 @@ if detail_id:
     titolo = b["titolo"] if pd.notna(b.get("titolo")) else "Senza titolo"
     st.title(str(titolo)[:120])
 
-    status = b.get("status", "?")
-    if status == "OPEN":
+    stato = stato_effettivo(b.get("status"), b.get("data_scadenza"))
+    if stato == "OPEN":
         st.success("🟢 APERTO")
+    elif stato == "SCADUTO":
+        st.error("🔴 SCADUTO (scadenza superata)")
     else:
         st.error("🔴 CHIUSO")
 

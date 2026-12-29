@@ -1,4 +1,4 @@
-# Bandi aperti nel Portale inPA (aggiornamento daily)
+# Bandi aperti nel Portale inPA (aggiornamento settimanale)
 # Fonte: API pubblica non documentata https://portale.inpa.gov.it/concorsi-smart/api/
 
 root: "../../out"

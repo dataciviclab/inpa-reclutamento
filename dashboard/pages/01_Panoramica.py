@@ -2,7 +2,7 @@ import datetime
 
 import altair as alt
 import streamlit as st
-from sources import fmt_num, load_mart
+from sources import fmt_num, load_mart, ultimo_aggiornamento
 
 st.set_page_config(page_title="inPA Reclutamento", page_icon="🏛️", layout="wide")
 
@@ -23,8 +23,9 @@ def ordered_bar(df, x, y, height=300):
     ).properties(height=height)
     st.altair_chart(chart, width="stretch")
 
-n_bandi = int(df_cal["num_bandi"].sum()) if len(df_cal) > 0 else 0
-n_posti = int(df_cal["posti_totali"].sum()) if len(df_cal) > 0 else 0
+cal_correnti = df_cal[df_cal["data_scadenza"] >= str(today)] if len(df_cal) > 0 else df_cal
+n_bandi = int(cal_correnti["num_bandi"].sum()) if len(cal_correnti) > 0 else 0
+n_posti = int(cal_correnti["posti_totali"].sum()) if len(cal_correnti) > 0 else 0
 
 # ── Calcola statistiche reali ───────────────────────────────────
 if len(df_proc) > 0:
@@ -39,9 +40,10 @@ else:
 
 scad_30 = (
     int(
-        df_cal[df_cal["data_scadenza"] <= str(today + datetime.timedelta(days=30))][
-            "num_bandi"
-        ].sum()
+        df_cal[
+            (df_cal["data_scadenza"] >= str(today))
+            & (df_cal["data_scadenza"] <= str(today + datetime.timedelta(days=30)))
+        ]["num_bandi"].sum()
     )
     if len(df_cal) > 0
     else 0
@@ -59,6 +61,9 @@ st.caption(
     "Escluse graduatorie e aggiornamenti di procedura (calendari prove, "
     "approvazioni graduatorie): non sono bandi nuovi."
 )
+agg = ultimo_aggiornamento()
+if agg:
+    st.caption(f"Snapshot settimanale · pubblicazioni fino al {agg}")
 
 # ── Insight principale ─────────────────────────────────────────
 

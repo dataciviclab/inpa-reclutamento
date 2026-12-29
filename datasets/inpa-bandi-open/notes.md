@@ -4,7 +4,7 @@
 
 **Portale inPA** (MEF/DFP) — API pubblica non documentata:
 `https://portale.inpa.gov.it/concorsi-smart/api/concorso-public-area/search-better`.
-Harvest daily con `scripts/harvest_bandi.py --status OPEN` (script source, richiede
+Harvest settimanale con `scripts/harvest_bandi.py --status OPEN` (script source, richiede
 `TOOLKIT_ALLOW_SCRIPT_SOURCE=1`; `purpose: api_harvest`).
 
 Copertura: **enti che pubblicano su inPA**. Non include i concorsi pubblicati
@@ -13,7 +13,7 @@ Discussion `dataciviclab/dataciviclab#456`.
 
 ## Grano e chiave
 
-- Una riga = un bando/avviso con `status = OPEN` (snapshot giornaliero).
+- Una riga = un bando/avviso con `status = OPEN` (snapshot settimanale).
 - `id` è la chiave naturale (UUID inPA), deduplicata con `ROW_NUMBER` in clean.
 - `num_posti` azzera le sentinelle della fonte: valori tutti `9` (999/9999/...)
   e valori > 50.000 (graduatorie scolastiche); queste ultime alimentano
@@ -68,8 +68,11 @@ Discussion `dataciviclab/dataciviclab#456`.
   bando della data dichiara posti.
 - `mart_enti`, `mart_geografia_bandi`, `mart_profili_ricercati`,
   `mart_tipo_procedura` — viste dello snapshot corrente (solo `OPEN`, senza
-  aggiornamenti/graduatorie). `mart_geografia_bandi` esclude le righe
-  multi-regione e quelle senza regione (dichiarato in dashboard).
+  aggiornamenti/graduatorie, con `data_scadenza >= CURRENT_DATE` alla data del
+  run). Lo snapshot è settimanale: i conteggi riflettono l'ultimo run e
+  possono includere bandi scaduti fino al refresh successivo.
+  `mart_geografia_bandi` esclude le righe multi-regione e quelle senza regione
+  (dichiarato in dashboard).
 - `mart_ranking_ente` — nuovo, grano `[anno, ente]`: conteggio bandi validi per
   anno e media posti; include anche enti con bandi senza `num_posti`
   (`posti_totali` somma i valori non null).

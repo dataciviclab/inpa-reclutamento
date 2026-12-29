@@ -1,4 +1,4 @@
-# Bandi chiusi nel Portale inPA (aggiornamento mensile)
+# Bandi chiusi nel Portale inPA (aggiornamento settimanale)
 # Fonte: API pubblica non documentata https://portale.inpa.gov.it/concorsi-smart/api/
 
 root: "../../out"

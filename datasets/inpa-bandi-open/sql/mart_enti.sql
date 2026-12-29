@@ -11,6 +11,8 @@ SELECT
 FROM clean_input
 WHERE is_graduatoria = FALSE
   AND is_likely_update = FALSE
+  AND status = 'OPEN'
+  AND data_scadenza >= CURRENT_DATE
   AND ente IS NOT NULL
   AND num_posti IS NOT NULL
   AND num_posti > 0

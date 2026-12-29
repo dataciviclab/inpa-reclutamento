@@ -4,7 +4,7 @@
 
 **Portale inPA** (MEF/DFP) — API pubblica non documentata:
 `https://portale.inpa.gov.it/concorsi-smart/api/concorso-public-area/search-better`.
-Harvest mensile con `scripts/harvest_bandi.py --status CLOSED` (script source,
+Harvest settimanale con `scripts/harvest_bandi.py --status CLOSED` (script source,
 `purpose: api_harvest`; `workers=3`, timeout alto perché l'API è lenta sulle
 pagine profonde).
 
