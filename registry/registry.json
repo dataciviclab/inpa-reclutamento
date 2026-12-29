@@ -26,7 +26,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 80173
+        "2026": 80524
       },
       "columns": [
         {
@@ -184,7 +184,7 @@
         "inpa_bandi_closed__mart_composizione_categoria"
       ],
       "last_run": {
-        "at": "2026-12-22T19:32:11.698503+00:00",
+        "at": "2026-12-29T17:22:02.650058+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -206,7 +206,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 1689
+        "2026": 1726
       },
       "columns": [
         {
@@ -367,7 +367,7 @@
         "inpa_bandi_open__mart_tipo_procedura"
       ],
       "last_run": {
-        "at": "2026-12-29T14:42:26.778936+00:00",
+        "at": "2026-12-29T17:21:51.205880+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -389,7 +389,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 8358
+        "2026": 8374
       },
       "columns": [
         {
@@ -440,7 +440,7 @@
         "inpa_comunicazioni__mart_esiti_per_ente"
       ],
       "last_run": {
-        "at": "2026-12-29T14:42:41.475849+00:00",
+        "at": "2026-12-29T17:27:40.169834+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -463,7 +463,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 80173
+        "2026": 80524
       },
       "columns": [
         {
@@ -642,7 +642,7 @@
         "inpa_insight__mart_tempi_per_procedura"
       ],
       "last_run": {
-        "at": "2026-12-22T19:39:28.725945+00:00",
+        "at": "2026-12-29T17:29:14.732575+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
