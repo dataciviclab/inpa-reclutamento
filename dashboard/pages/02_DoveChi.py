@@ -1,8 +1,12 @@
 import altair as alt
 import streamlit as st
-from sources import load_mart
+from sources import load_mart, ultimo_aggiornamento
 
 st.set_page_config(page_title="Dove e Chi — inPA", page_icon="🗺️", layout="wide")
+
+agg = ultimo_aggiornamento()
+if agg:
+    st.caption(f"Snapshot settimanale · pubblicazioni fino al {agg}")
 
 df_geo = load_mart("mart_geografia_bandi")
 df_prof = load_mart("mart_profili_ricercati")

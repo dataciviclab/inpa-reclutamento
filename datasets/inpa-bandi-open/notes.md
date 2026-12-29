@@ -68,8 +68,11 @@ Discussion `dataciviclab/dataciviclab#456`.
   bando della data dichiara posti.
 - `mart_enti`, `mart_geografia_bandi`, `mart_profili_ricercati`,
   `mart_tipo_procedura` — viste dello snapshot corrente (solo `OPEN`, senza
-  aggiornamenti/graduatorie). `mart_geografia_bandi` esclude le righe
-  multi-regione e quelle senza regione (dichiarato in dashboard).
+  aggiornamenti/graduatorie, con `data_scadenza >= CURRENT_DATE` alla data del
+  run). Lo snapshot è settimanale: i conteggi riflettono l'ultimo run e
+  possono includere bandi scaduti fino al refresh successivo.
+  `mart_geografia_bandi` esclude le righe multi-regione e quelle senza regione
+  (dichiarato in dashboard).
 - `mart_ranking_ente` — nuovo, grano `[anno, ente]`: conteggio bandi validi per
   anno e media posti; include anche enti con bandi senza `num_posti`
   (`posti_totali` somma i valori non null).

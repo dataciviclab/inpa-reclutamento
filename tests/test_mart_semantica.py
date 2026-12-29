@@ -112,6 +112,86 @@ def test_mart_trend_esclude_graduatorie() -> None:
         assert rows[0]["posti_totali"] == 2
 
 
+@pytest.mark.regression
+def test_mart_aperti_escludono_bandi_scaduti() -> None:
+    """I mart dello snapshot open non devono contare bandi già scaduti.
+
+    Con lo snapshot settimanale lo status OPEN della fonte può essere vecchio:
+    il filtro data_scadenza >= CURRENT_DATE evita che finiscano nei conteggi.
+    """
+    scaduto = "DATE '2020-01-01'"
+    futuro = "DATE '2099-01-01'"
+    pub = "DATE '2026-01-01'"
+
+    enti = run_mart(
+        OPEN_SQL / "mart_enti.sql",
+        columns=[
+            "data_pubblicazione", "data_scadenza", "is_graduatoria",
+            "is_likely_update", "status", "ente", "num_posti", "tipo_procedura",
+        ],
+        values=(
+            f"({pub},{futuro},FALSE,FALSE,'OPEN','Ente A',2,'ESAMI'),"
+            f"({pub},{futuro},FALSE,FALSE,'OPEN','Ente A',3,'ESAMI'),"
+            f"({pub},{futuro},FALSE,FALSE,'OPEN','Ente A',4,'ESAMI'),"
+            f"({pub},{scaduto},FALSE,FALSE,'OPEN','Ente A',10,'ESAMI'),"
+            f"({pub},{scaduto},FALSE,FALSE,'OPEN','Ente B',10,'ESAMI'),"
+            f"({pub},{scaduto},FALSE,FALSE,'OPEN','Ente B',10,'ESAMI'),"
+            f"({pub},{scaduto},FALSE,FALSE,'OPEN','Ente B',10,'ESAMI')"
+        ),
+    )
+    assert [(r["ente"], r["totale_bandi"], r["totale_posti"]) for r in enti] == [
+        ("Ente A", 3, 9)
+    ]
+
+    geo = run_mart(
+        OPEN_SQL / "mart_geografia_bandi.sql",
+        columns=[
+            "data_scadenza", "status", "is_graduatoria", "is_likely_update",
+            "regione", "num_posti", "ente",
+        ],
+        values=(
+            f"({futuro},'OPEN',FALSE,FALSE,'Lombardia',2,'Ente A'),"
+            f"({futuro},'OPEN',FALSE,FALSE,'Lombardia',3,'Ente B'),"
+            f"({scaduto},'OPEN',FALSE,FALSE,'Lombardia',9,'Ente C'),"
+            f"({scaduto},'OPEN',FALSE,FALSE,'Lazio',9,'Ente D')"
+        ),
+    )
+    assert [(r["regione"], r["n_bandi"], r["posti_totali"]) for r in geo] == [
+        ("Lombardia", 2, 5)
+    ]
+
+    profili = run_mart(
+        OPEN_SQL / "mart_profili_ricercati.sql",
+        columns=[
+            "data_scadenza", "status", "is_graduatoria", "is_likely_update",
+            "figura_ricercata", "num_posti", "ente",
+        ],
+        values=(
+            f"({futuro},'OPEN',FALSE,FALSE,'Istruttore amministrativo',2,'Ente A'),"
+            f"({scaduto},'OPEN',FALSE,FALSE,'Istruttore amministrativo',9,'Ente B')"
+        ),
+    )
+    assert [(r["profilo"], r["n_bandi"], r["posti_totali"]) for r in profili] == [
+        ("Istruttore Amministrativo", 1, 2)
+    ]
+
+    procedure = run_mart(
+        OPEN_SQL / "mart_tipo_procedura.sql",
+        columns=[
+            "data_scadenza", "status", "is_graduatoria", "is_likely_update",
+            "tipo_procedura", "num_posti", "ente",
+        ],
+        values=(
+            f"({futuro},'OPEN',FALSE,FALSE,'ESAMI',2,'Ente A'),"
+            f"({scaduto},'OPEN',FALSE,FALSE,'ESAMI',9,'Ente B'),"
+            f"({scaduto},'OPEN',FALSE,FALSE,'TITOLI',9,'Ente C')"
+        ),
+    )
+    assert [(r["tipo_procedura"], r["n_bandi"], r["posti_totali"]) for r in procedure] == [
+        ("ESAMI", 1, 2)
+    ]
+
+
 @pytest.mark.contract
 def test_mart_comunicazioni_sintesi_e_serie() -> None:
     columns = ["data_pubblicazione", "concorso_id", "ente", "categoria"]
@@ -304,18 +384,27 @@ def test_mart_posti_totali_puo_essere_null_con_gruppo_senza_posti() -> None:
     cases = [
         (
             OPEN_SQL / "mart_geografia_bandi.sql",
-            ["status", "regione", "num_posti", "ente", "is_graduatoria", "is_likely_update"],
-            "('OPEN','Lombardia',NULL,'Ente A',FALSE,FALSE)",
+            [
+                "status", "data_scadenza", "regione", "num_posti", "ente",
+                "is_graduatoria", "is_likely_update",
+            ],
+            "('OPEN',DATE '2099-01-01','Lombardia',NULL,'Ente A',FALSE,FALSE)",
         ),
         (
             OPEN_SQL / "mart_profili_ricercati.sql",
-            ["figura_ricercata", "num_posti", "ente", "status", "is_graduatoria", "is_likely_update"],
-            "('Istruttore amministrativo',NULL,'Ente A','OPEN',FALSE,FALSE)",
+            [
+                "figura_ricercata", "num_posti", "ente", "status",
+                "data_scadenza", "is_graduatoria", "is_likely_update",
+            ],
+            "('Istruttore amministrativo',NULL,'Ente A','OPEN',DATE '2099-01-01',FALSE,FALSE)",
         ),
         (
             OPEN_SQL / "mart_tipo_procedura.sql",
-            ["tipo_procedura", "num_posti", "ente", "status", "is_graduatoria", "is_likely_update"],
-            "('ESAMI',NULL,'Ente A','OPEN',FALSE,FALSE)",
+            [
+                "tipo_procedura", "num_posti", "ente", "status",
+                "data_scadenza", "is_graduatoria", "is_likely_update",
+            ],
+            "('ESAMI',NULL,'Ente A','OPEN',DATE '2099-01-01',FALSE,FALSE)",
         ),
         (
             OPEN_SQL / "mart_trend_anno.sql",

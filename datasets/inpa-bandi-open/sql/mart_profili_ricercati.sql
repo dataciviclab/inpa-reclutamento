@@ -36,6 +36,7 @@ SELECT
     COUNT(DISTINCT ente) AS enti_diversi
 FROM clean_input
 WHERE status = 'OPEN'
+  AND data_scadenza >= CURRENT_DATE
   AND NOT is_graduatoria
   AND is_likely_update = FALSE
 GROUP BY 1

@@ -23,8 +23,9 @@ def ordered_bar(df, x, y, height=300):
     ).properties(height=height)
     st.altair_chart(chart, width="stretch")
 
-n_bandi = int(df_cal["num_bandi"].sum()) if len(df_cal) > 0 else 0
-n_posti = int(df_cal["posti_totali"].sum()) if len(df_cal) > 0 else 0
+cal_correnti = df_cal[df_cal["data_scadenza"] >= str(today)] if len(df_cal) > 0 else df_cal
+n_bandi = int(cal_correnti["num_bandi"].sum()) if len(cal_correnti) > 0 else 0
+n_posti = int(cal_correnti["posti_totali"].sum()) if len(cal_correnti) > 0 else 0
 
 # ── Calcola statistiche reali ───────────────────────────────────
 if len(df_proc) > 0:

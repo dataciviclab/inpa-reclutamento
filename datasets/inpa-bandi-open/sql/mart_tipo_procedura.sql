@@ -8,6 +8,7 @@ SELECT
     ROUND(AVG(num_posti), 1) AS media_posti_per_bando
 FROM clean_input
 WHERE status = 'OPEN'
+  AND data_scadenza >= CURRENT_DATE
   AND NOT is_graduatoria
   AND is_likely_update = FALSE
   AND tipo_procedura IS NOT NULL
