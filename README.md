@@ -10,10 +10,10 @@ Dati aperti sul reclutamento della Pubblica Amministrazione italiana dal Portale
 
 | Dataset | Contenuto | Aggiornamento |
 |---------|-----------|---------------|
-| `inpa_bandi_open` | Bandi aperti (attivi) — ~1.8k bandi | Giornaliero |
-| `inpa_bandi_closed` | Bandi chiusi (archivio storico) — ~74k bandi | Mensile (1° del mese) |
-| `inpa_comunicazioni` | Comunicazioni di procedura (graduatorie, calendari, esiti) | Giornaliero |
-| `inpa_insight` | Analisi cross-dataset: trasparenza enti, tempi, procedure | Mensile |
+| `inpa_bandi_open` | Bandi aperti (attivi) — ~1.8k bandi | Settimanale (lunedì 06:00 UTC) |
+| `inpa_bandi_closed` | Bandi chiusi (archivio storico) — ~74k bandi | Settimanale (lunedì 06:00 UTC) |
+| `inpa_comunicazioni` | Comunicazioni di procedura (graduatorie, calendari, esiti) | Settimanale (lunedì 06:00 UTC) |
+| `inpa_insight` | Analisi cross-dataset: trasparenza enti, tempi, procedure | Settimanale (lunedì 06:00 UTC) |
 
 Copertura: **gli enti che pubblicano su inPA**, dal 2026. Dati harvestati dall'API pubblica inPA. Non include i concorsi pubblicati solo in **Gazzetta Ufficiale, 4ª serie speciale** (es. molte aziende sanitarie e università): per cercarli serve la fonte GU.
 
@@ -61,7 +61,7 @@ tests/                   test suite
 
 La dashboard è disponibile su [Streamlit Community Cloud](https://dcl-inpa.streamlit.app/).
 
-4 pagine: Panoramica, Dove e Chi, Cerca Bandi, Trasparenza.
+6 pagine: Panoramica, Dove e Chi, Cerca Bandi, Trasparenza, Trend, SQL.
 
 ## Setup locale
 
@@ -72,7 +72,7 @@ pip install -e ".[pipeline,dashboard]"
 # Harvest completo (open + closed)
 make run-bandi
 
-# Solo open (daily)
+# Solo open
 make run-bandi-open
 
 # Esegui pipeline completa
@@ -84,8 +84,8 @@ make dashboard
 
 ## Aggiornamenti
 
-- **Giornaliero** (06:00 UTC): harvest bandi aperti + comunicazioni
-- **Mensile** (1° del mese): harvest bandi chiusi + compose trasparenza
+- **Settimanale** (lunedì 06:00 UTC): harvest bandi aperti + bandi chiusi +
+  comunicazioni, poi compose trasparenza (`make run`)
 
 ## Partecipa
 

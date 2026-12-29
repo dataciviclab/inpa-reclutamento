@@ -1,5 +1,6 @@
 """Data access layer — delega a lab-connectors."""
 
+from datetime import date
 from pathlib import Path
 
 import streamlit as st
@@ -63,6 +64,9 @@ def _search_where(search="", regione=None, tipo=None, max_giorni=180):
     if tipo and tipo != "Tutti":
         where.append(f"tipo_procedura = '{tipo.replace(chr(39), chr(39)*2)}'")
     where.append("data_scadenza IS NOT NULL")
+    # Lo snapshot è settimanale: lo status OPEN della fonte può essere vecchio.
+    # Senza il limite inferiore i bandi scaduti resterebbero nei risultati.
+    where.append("data_scadenza >= CURRENT_DATE")
     where.append(f"data_scadenza <= CURRENT_DATE + INTERVAL '{max_giorni} days'")
     return " AND ".join(where)
 
@@ -89,6 +93,26 @@ def count_bandi(search="", regione=None, tipo=None, max_giorni=180):
         prefix=PREFIX,
     )
     return int(df["n"].iloc[0]) if len(df) else 0
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ultimo_aggiornamento() -> str | None:
+    """Data di pubblicazione più recente nello snapshot dei bandi aperti."""
+    df = query_clean(
+        SLUG_BANDI,
+        "SELECT max(data_pubblicazione) AS ultima FROM clean_input",
+        years=[YEAR],
+        prefix=PREFIX,
+    )
+    if len(df) == 0:
+        return None
+    val = df["ultima"].iloc[0]
+    if val is None or val != val:
+        return None
+    try:
+        return date.fromisoformat(str(val)[:10]).strftime("%d/%m/%Y")
+    except ValueError:
+        return str(val)[:10]
 
 
 @st.cache_data(ttl=300, show_spinner=False)

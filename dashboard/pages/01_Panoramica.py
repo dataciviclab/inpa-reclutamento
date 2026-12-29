@@ -2,7 +2,7 @@ import datetime
 
 import altair as alt
 import streamlit as st
-from sources import fmt_num, load_mart
+from sources import fmt_num, load_mart, ultimo_aggiornamento
 
 st.set_page_config(page_title="inPA Reclutamento", page_icon="🏛️", layout="wide")
 
@@ -39,9 +39,10 @@ else:
 
 scad_30 = (
     int(
-        df_cal[df_cal["data_scadenza"] <= str(today + datetime.timedelta(days=30))][
-            "num_bandi"
-        ].sum()
+        df_cal[
+            (df_cal["data_scadenza"] >= str(today))
+            & (df_cal["data_scadenza"] <= str(today + datetime.timedelta(days=30)))
+        ]["num_bandi"].sum()
     )
     if len(df_cal) > 0
     else 0
@@ -59,6 +60,9 @@ st.caption(
     "Escluse graduatorie e aggiornamenti di procedura (calendari prove, "
     "approvazioni graduatorie): non sono bandi nuovi."
 )
+agg = ultimo_aggiornamento()
+if agg:
+    st.caption(f"Snapshot settimanale · pubblicazioni fino al {agg}")
 
 # ── Insight principale ─────────────────────────────────────────
 

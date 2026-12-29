@@ -4,7 +4,7 @@
 
 **Portale inPA** (MEF/DFP) — API pubblica non documentata:
 `https://portale.inpa.gov.it/concorsi-smart/api/concorso-public-area/search-better`.
-Harvest daily con `scripts/harvest_bandi.py --status OPEN` (script source, richiede
+Harvest settimanale con `scripts/harvest_bandi.py --status OPEN` (script source, richiede
 `TOOLKIT_ALLOW_SCRIPT_SOURCE=1`; `purpose: api_harvest`).
 
 Copertura: **enti che pubblicano su inPA**. Non include i concorsi pubblicati
@@ -13,7 +13,7 @@ Discussion `dataciviclab/dataciviclab#456`.
 
 ## Grano e chiave
 
-- Una riga = un bando/avviso con `status = OPEN` (snapshot giornaliero).
+- Una riga = un bando/avviso con `status = OPEN` (snapshot settimanale).
 - `id` è la chiave naturale (UUID inPA), deduplicata con `ROW_NUMBER` in clean.
 - `num_posti` azzera le sentinelle della fonte: valori tutti `9` (999/9999/...)
   e valori > 50.000 (graduatorie scolastiche); queste ultime alimentano

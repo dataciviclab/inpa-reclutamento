@@ -1,12 +1,20 @@
-name: Pipeline (daily)
+name: Pipeline (weekly)
+
+# Un solo workflow di pubblicazione a settimana: open + closed + comunicazioni
+# + compose insight, così non ci sono due schedule che scrivono lo stesso
+# prefisso GCS / branch registry nello stesso momento (prima daily e monthly
+# partivano entrambi il giorno 1 alle 06:00 UTC con concurrency diversi).
+#
+# Cadenza: lunedì 06:00 UTC. `make run` esegue run-bandi (open + closed),
+# comunicazioni e compose inpa_insight.
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 concurrency:
-  group: pipeline-daily-${{ github.ref }}
+  group: inpa-reclutamento-pipeline
   cancel-in-progress: false
 
 jobs:
@@ -14,7 +22,7 @@ jobs:
     uses: dataciviclab/.github/.github/workflows/pipeline-reusable.yml@main
     with:
       repo-slug: inpa-reclutamento
-      run-command: "make run-bandi-open && make run-comunicazioni"
+      run-command: "make run"
       python-extra-packages: "-e .[pipeline]"
       extra-env: "TOOLKIT_ALLOW_SCRIPT_SOURCE=1"
     permissions:

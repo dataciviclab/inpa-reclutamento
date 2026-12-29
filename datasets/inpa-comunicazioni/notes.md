@@ -4,7 +4,7 @@
 
 **Portale inPA** (MEF/DFP) — API pubblica non documentata:
 `https://portale.inpa.gov.it/concorsi-smart/api/communication/user/public-area/search`.
-Harvest daily con `scripts/harvest_comunicazioni.py` (script source,
+Harvest settimanale con `scripts/harvest_comunicazioni.py` (script source,
 `purpose: api_harvest`).
 
 Le comunicazioni sono il ciclo di vita dei concorsi: calendari prove,
