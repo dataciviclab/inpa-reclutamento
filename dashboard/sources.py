@@ -1,12 +1,21 @@
-"""Data access layer — delega a lab-connectors."""
+"""Data access layer — delega a lab-connectors.
+
+MART-first: ricerca e dettaglio dei bandi (`mart_bandi_ricerca`) e
+comunicazioni (`mart_comunicazioni_bando`) leggono i mart record-level;
+nessuna query sul clean. Solo la pagina SQL usa il clean per design.
+"""
+
+from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
-from lab_connectors.duckdb.queries import load_mart_table, query_clean
-from lab_connectors.formatters import fmt_num, fmt_pct  # noqa: F401 — re-exported
+from lab_connectors.duckdb.queries import load_mart_table
+from lab_connectors.formatters import fmt_num, fmt_pct  # noqa: F401 — re-export for pages
 from lab_connectors.registry import load_registry
+from logic import in_finestra
 
 _REPO = Path(__file__).parent.parent
 PREFIX = "inpa-reclutamento/"
@@ -33,66 +42,91 @@ def load_mart(table: str, slug: str = SLUG_BANDI):
     try:
         return load_mart_table(slug, table, YEAR, prefix=PREFIX)
     except Exception:
-        import pandas as pd
-
         return pd.DataFrame()
+
+
+# -- Ricerca bandi (mart_bandi_ricerca) ---------------------------------------
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _bandi() -> pd.DataFrame:
+    """Mart record-level dei bandi (una riga per bando)."""
+    return load_mart("mart_bandi_ricerca", SLUG_BANDI)
+
+
+def _bandi_attivi() -> pd.DataFrame:
+    """Filtri di base della ricerca: OPEN e non graduatorie (come prima)."""
+    df = _bandi()
+    if df.empty:
+        return df
+    # NOT is_graduatoria: le righe con NULL escono anche in SQL (NOT NULL = NULL)
+    return df[(df["status"] == "OPEN") & df["is_graduatoria"].eq(False)]
+
+
+def _filtra_bandi(
+    search: str = "", regione: str | None = None, tipo: str | None = None,
+    max_giorni: int = 180,
+) -> pd.DataFrame:
+    """Stessa semantica della vecchia `_search_where` in SQL, in pandas.
+
+    Vantaggi: niente interpolazione di stringhe (il testo di ricerca non può
+    rompere la query) e la finestra scadenza è una funzione pura testabile.
+    """
+    df = _bandi_attivi()
+    if df.empty:
+        return df
+    df = df[df["data_scadenza"].notna()]
+    df = df[in_finestra(df["data_scadenza"], max_giorni)]
+    if search:
+        mask = (
+            df["titolo"].str.contains(search, case=False, na=False, regex=False)
+            | df["ente"].str.contains(search, case=False, na=False, regex=False)
+            | df["figura_ricercata"].str.contains(search, case=False, na=False, regex=False)
+        )
+        df = df[mask]
+    if regione and regione != "Tutte":
+        df = df[df["regione"] == regione]
+    if tipo and tipo != "Tutti":
+        df = df[df["tipo_procedura"] == tipo]
+    return df
 
 
 @st.cache_data(ttl=300, show_spinner=False)
 def load_regioni():
-    return sorted(
-        query_clean(
-            SLUG_BANDI,
-            "SELECT DISTINCT regione FROM clean_input "
-            "WHERE status = 'OPEN' AND NOT is_graduatoria "
-            "AND regione IS NOT NULL AND regione NOT LIKE '%|%' "
-            "ORDER BY regione",
-            years=[YEAR],
-            prefix=PREFIX,
-        )["regione"].tolist()
-    )
-
-
-def _search_where(search="", regione=None, tipo=None, max_giorni=180):
-    """Clause WHERE condivisa tra search e count (stessa semantica)."""
-    where = ["status = 'OPEN'", "NOT is_graduatoria"]
-    if search:
-        s = search.replace("'", "''")
-        where.append(f"(titolo ILIKE '%{s}%' OR ente ILIKE '%{s}%' OR figura_ricercata ILIKE '%{s}%')")
-    if regione and regione != "Tutte":
-        where.append(f"regione = '{regione.replace(chr(39), chr(39)*2)}'")
-    if tipo and tipo != "Tutti":
-        where.append(f"tipo_procedura = '{tipo.replace(chr(39), chr(39)*2)}'")
-    where.append("data_scadenza IS NOT NULL")
-    # Lo snapshot è settimanale: lo status OPEN della fonte può essere vecchio.
-    # Senza il limite inferiore i bandi scaduti resterebbero nei risultati.
-    where.append("data_scadenza >= CURRENT_DATE")
-    where.append(f"data_scadenza <= CURRENT_DATE + INTERVAL '{max_giorni} days'")
-    return " AND ".join(where)
+    df = _bandi_attivi()
+    if df.empty:
+        return []
+    r = df["regione"]
+    mask = r.notna() & ~r.str.contains("|", regex=False, na=False)
+    return sorted(r[mask].dropna().unique().tolist())
 
 
 @st.cache_data(ttl=300, show_spinner=False)
 def search_bandi(search="", regione=None, tipo=None, max_giorni=180, limit=200):
-    where = _search_where(search, regione, tipo, max_giorni)
-    sql = (
-        "SELECT id, titolo, figura_ricercata, ente, regione, data_scadenza, "
-        f"CAST(num_posti AS INT) as posti, tipo_procedura FROM clean_input WHERE {where} "
-        f"ORDER BY data_scadenza LIMIT {int(limit)}"
+    df = _filtra_bandi(search, regione, tipo, max_giorni).copy()
+    if df.empty:
+        return pd.DataFrame(
+            columns=[
+                "id", "titolo", "figura_ricercata", "ente", "regione",
+                "data_scadenza", "posti", "tipo_procedura",
+            ]
+        )
+    df["posti"] = pd.to_numeric(df["num_posti"], errors="coerce").astype("Int64")
+    out = df[
+        ["id", "titolo", "figura_ricercata", "ente", "regione",
+         "data_scadenza", "posti", "tipo_procedura"]
+    ]
+    return (
+        out.sort_values("data_scadenza", na_position="last")
+        .head(int(limit))
+        .reset_index(drop=True)
     )
-    return query_clean(SLUG_BANDI, sql, years=[YEAR], prefix=PREFIX)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
 def count_bandi(search="", regione=None, tipo=None, max_giorni=180):
     """Totale reale dei risultati (indipendente dal LIMIT di pagina)."""
-    where = _search_where(search, regione, tipo, max_giorni)
-    df = query_clean(
-        SLUG_BANDI,
-        f"SELECT COUNT(*) AS n FROM clean_input WHERE {where}",
-        years=[YEAR],
-        prefix=PREFIX,
-    )
-    return int(df["n"].iloc[0]) if len(df) else 0
+    return int(len(_filtra_bandi(search, regione, tipo, max_giorni)))
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -110,11 +144,23 @@ def ultimo_aggiornamento() -> str | None:
         return str(val)[:10]
 
 
-@st.cache_data(ttl=300, show_spinner=False)
-def load_bando(bando_id: str):
-    return query_clean(SLUG_BANDI, f"SELECT * FROM clean_input WHERE id = '{bando_id.replace(chr(39), chr(39)*2)}'", years=[YEAR], prefix=PREFIX)
+# -- Dettaglio (mart record-level) --------------------------------------------
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def load_comunicazioni_bando(bando_id: str):
-    return query_clean(SLUG_COMUNICAZIONI, f"SELECT * FROM clean_input WHERE concorso_id = '{bando_id.replace(chr(39), chr(39)*2)}' ORDER BY data_pubblicazione DESC", years=[YEAR], prefix=PREFIX)
+def load_bando(bando_id: str) -> pd.DataFrame:
+    df = _bandi()
+    if df.empty:
+        return df
+    return df[df["id"] == bando_id].reset_index(drop=True)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_comunicazioni_bando(bando_id: str) -> pd.DataFrame:
+    df = load_mart("mart_comunicazioni_bando", SLUG_COMUNICAZIONI)
+    if df.empty:
+        return df
+    out = df[df["concorso_id"] == bando_id].copy()
+    return out.sort_values(
+        "data_pubblicazione", ascending=False, na_position="last"
+    ).reset_index(drop=True)

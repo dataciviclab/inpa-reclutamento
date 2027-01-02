@@ -463,3 +463,105 @@ def test_not_null_posti_totali_non_dichiarato_dove_null_e_legittimo() -> None:
     ):
         for name in mart_names:
             assert "posti_totali" not in rules[name]["not_null"], name
+
+
+BANDI_RICERCA_COLUMNS = [
+    "id", "codice", "titolo", "figura_ricercata", "descrizione",
+    "data_pubblicazione", "data_scadenza", "tipo_procedura", "num_posti",
+    "is_graduatoria", "status", "categoria", "settore", "regione", "provincia",
+    "ente", "enti_riferimento", "salary_min", "salary_max", "link_inpa",
+]
+COMUNICAZIONI_BANDO_COLUMNS = [
+    "id", "concorso_id", "subject", "categoria", "data_pubblicazione", "body",
+]
+
+
+@pytest.mark.contract
+def test_mart_bandi_ricerca_proiezione_slim() -> None:
+    """20 colonne su 29: serve la ricerca, non duplica l'intero clean."""
+    columns = BANDI_RICERCA_COLUMNS + ["descrizione_completa", "is_likely_update"]
+    rows = run_mart(
+        OPEN_SQL / "mart_bandi_ricerca.sql",
+        columns=columns,
+        values=(
+            "('B1','COD1','Titolo aperto','FIG','descrizione',"
+            "DATE '2026-12-01',DATE '2027-03-01','ESAMI',3,FALSE,'OPEN',"
+            "'Concorsi','Settore','Lazio','Roma','Comune X','enti riferimento',"
+            "1200,1800,'https://inpa/B1','completa',FALSE),"
+            "('B2',NULL,'Titolo graduatoria','FIG2','desc2',"
+            "DATE '2026-12-02',DATE '2027-06-01','TITOLI_ESAMI',1,TRUE,'OPEN',"
+            "'Categorie','Settori','Lombardia','Milano','Ente Y',NULL,"
+            "NULL,NULL,'https://inpa/B2',NULL,TRUE)"
+        ),
+    )
+    assert len(rows) == 2
+    assert {r["id"] for r in rows} == {"B1", "B2"}
+    # proiezione: le colonne fuori dal contratto non passano
+    assert set(rows[0]) == set(BANDI_RICERCA_COLUMNS)
+    # is_graduatoria deve arrivare intatto: la ricerca filtra su quello
+    by_id = {r["id"]: r for r in rows}
+    assert by_id["B1"]["is_graduatoria"] is False
+    assert by_id["B2"]["is_graduatoria"] is True
+
+
+@pytest.mark.contract
+def test_mart_comunicazioni_bando_proiezione_e_ordine() -> None:
+    """6 colonne su 8; ordine per bando e data decrescente (dettaglio)."""
+    columns = COMUNICAZIONI_BANDO_COLUMNS + ["concorso_title", "ente"]
+    rows = run_mart(
+        COM_SQL / "mart_comunicazioni_bando.sql",
+        columns=columns,
+        values=(
+            "('X1','C1','Prima comunicazione','Esiti',DATE '2026-12-01','corpo 1',"
+            "'Titolo bando','Ente'),"
+            "('X2','C1','Seconda comunicazione','Graduatorie',DATE '2026-12-05','corpo 2',"
+            "'Titolo bando','Ente'),"
+            "('X3','C2','Altra','Calendari',DATE '2026-11-30','corpo 3',"
+            "'Altro bando','Ente 2')"
+        ),
+    )
+    assert len(rows) == 3
+    assert set(rows[0]) == set(COMUNICAZIONI_BANDO_COLUMNS)
+    assert [(r["concorso_id"], str(r["data_pubblicazione"])) for r in rows] == [
+        ("C1", "2026-12-05"), ("C1", "2026-12-01"), ("C2", "2026-11-30"),
+    ]
+
+
+OUT = REPO_ROOT / "out" / "data"
+
+
+@pytest.mark.skipif(
+    not (OUT / "clean").is_dir(),
+    reason="out/data assente: parità locale da verificare dopo un run",
+)
+def test_mart_ricerca_parity_locale_con_clean() -> None:
+    """Parità essenziale: le proiezioni coincidono con i clean locali."""
+    con = duckdb.connect(":memory:")
+    try:
+        cases = [
+            (
+                next((OUT / "clean" / "inpa_bandi_open" / "2026").glob("*_clean.parquet")),
+                OUT / "mart" / "inpa_bandi_open" / "2026" / "mart_bandi_ricerca.parquet",
+                BANDI_RICERCA_COLUMNS,
+            ),
+            (
+                next((OUT / "clean" / "inpa_comunicazioni" / "2026").glob("*_clean.parquet")),
+                OUT / "mart" / "inpa_comunicazioni" / "2026" / "mart_comunicazioni_bando.parquet",
+                COMUNICAZIONI_BANDO_COLUMNS,
+            ),
+        ]
+        for clean, mart, cols in cases:
+            assert mart.is_file(), f"mart mancante: {mart}"
+            sel = ", ".join(cols)
+            diff = con.execute(
+                f"SELECT (SELECT count(*) FROM ("
+                f"  SELECT {sel} FROM read_parquet('{clean}')"
+                f"  EXCEPT SELECT {sel} FROM read_parquet('{mart}')"
+                f")) + (SELECT count(*) FROM ("
+                f"  SELECT {sel} FROM read_parquet('{mart}')"
+                f"  EXCEPT SELECT {sel} FROM read_parquet('{clean}')"
+                f")) AS diff"
+            ).fetchone()[0]
+            assert diff == 0, f"{mart.name}: {diff} righe diverse dal clean"
+    finally:
+        con.close()
