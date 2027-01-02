@@ -98,15 +98,10 @@ def count_bandi(search="", regione=None, tipo=None, max_giorni=180):
 @st.cache_data(ttl=300, show_spinner=False)
 def ultimo_aggiornamento() -> str | None:
     """Data di pubblicazione più recente nello snapshot dei bandi aperti."""
-    df = query_clean(
-        SLUG_BANDI,
-        "SELECT max(data_pubblicazione) AS ultima FROM clean_input",
-        years=[YEAR],
-        prefix=PREFIX,
-    )
-    if len(df) == 0:
+    df = load_mart("mart_ultimo_aggiornamento")
+    if df.empty or "data_pubblicazione" not in df.columns:
         return None
-    val = df["ultima"].iloc[0]
+    val = df["data_pubblicazione"].iloc[0]
     if val is None or val != val:
         return None
     try:

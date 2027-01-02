@@ -380,6 +380,22 @@ def test_mart_tempi_per_ente_filtra_giorni_non_positivi() -> None:
 
 
 @pytest.mark.contract
+def test_mart_ultimo_aggiornamento_data_pubblicazione_massima() -> None:
+    rows = run_mart(
+        OPEN_SQL / "mart_ultimo_aggiornamento.sql",
+        columns=["data_pubblicazione"],
+        values=(
+            "(DATE '2026-01-01'),"
+            "(DATE '2026-03-15'),"
+            "(DATE '2026-02-20'),"
+            "(NULL)"
+        ),
+    )
+    assert len(rows) == 1
+    assert str(rows[0]["data_pubblicazione"]) == "2026-03-15"
+
+
+@pytest.mark.contract
 def test_mart_posti_totali_puo_essere_null_con_gruppo_senza_posti() -> None:
     cases = [
         (
