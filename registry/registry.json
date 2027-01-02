@@ -2,7 +2,7 @@
   "schema_version": 2,
   "repo": "inpa-reclutamento",
   "source_repo": "dataciviclab/inpa-reclutamento",
-  "updated_at": "2026-12-29",
+  "updated_at": "2027-01-02",
   "gcs": {
     "clean": "year",
     "prefix": "inpa-reclutamento/"
@@ -26,7 +26,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 80524
+        "2026": 80783
       },
       "columns": [
         {
@@ -184,7 +184,7 @@
         "inpa_bandi_closed__mart_composizione_categoria"
       ],
       "last_run": {
-        "at": "2026-12-29T17:22:02.650058+00:00",
+        "at": "2027-01-02T10:45:54.774570+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -206,7 +206,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 1726
+        "2026": 1890
       },
       "columns": [
         {
@@ -364,10 +364,11 @@
         "inpa_bandi_open__mart_enti",
         "inpa_bandi_open__mart_profili_ricercati",
         "inpa_bandi_open__mart_geografia_bandi",
-        "inpa_bandi_open__mart_tipo_procedura"
+        "inpa_bandi_open__mart_tipo_procedura",
+        "inpa_bandi_open__mart_ultimo_aggiornamento"
       ],
       "last_run": {
-        "at": "2026-12-29T17:21:51.205880+00:00",
+        "at": "2027-01-02T10:45:38.363168+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -389,7 +390,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 8374
+        "2026": 8441
       },
       "columns": [
         {
@@ -440,7 +441,7 @@
         "inpa_comunicazioni__mart_esiti_per_ente"
       ],
       "last_run": {
-        "at": "2026-12-29T17:27:40.169834+00:00",
+        "at": "2027-01-02T10:51:42.509190+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -463,7 +464,7 @@
         "end": 2026
       },
       "partitions": {
-        "2026": 80524
+        "2026": 80783
       },
       "columns": [
         {
@@ -642,7 +643,7 @@
         "inpa_insight__mart_tempi_per_procedura"
       ],
       "last_run": {
-        "at": "2026-12-29T17:29:14.732575+00:00",
+        "at": "2027-01-02T10:53:08.821142+00:00",
         "year": 2026,
         "status": "SUCCESS"
       }
@@ -764,6 +765,13 @@
       ]
     },
     {
+      "slug": "inpa_bandi_open__mart_ultimo_aggiornamento",
+      "dataset": "inpa_bandi_open",
+      "table": "mart_ultimo_aggiornamento",
+      "layout": "year",
+      "year": 2026
+    },
+    {
       "slug": "inpa_comunicazioni__mart_esiti_per_categoria",
       "dataset": "inpa_comunicazioni",
       "table": "mart_esiti_per_categoria",
@@ -849,6 +857,13 @@
     }
   ],
   "checks": [
+    {
+      "id": "inpa_bandi_open",
+      "status": "warn",
+      "detail": "mart senza required_columns/primary_key: mart_ultimo_aggiornamento",
+      "action": "completare mart.validate.table_rules per ogni tabella pubblica",
+      "rule": "missing_mart_validation"
+    },
     {
       "id": "inpa_comunicazioni",
       "status": "warn",
