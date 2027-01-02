@@ -96,3 +96,18 @@ di ranking/geografia escludono anche `is_graduatoria`. Regole in
 - Test di contratto/harvest in `tests/test_harvest_bandi.py` e
   `tests/test_mart_semantica.py`; warning RAW `date_year_out_of_range` su
   `data_scadenza` 2926 resta visibile in RAW, il CLEAN lo azzera.
+
+## Mart ricerca (2027-01-02)
+
+- Nuovo `mart_bandi_ricerca` (proiezione per la pagina 03_Cerca): **20 colonne
+  su 29**, chiave `[id]`, senza filtro `is_likely_update` (la ricerca mostra
+  anche calendari/prove, comportamento invariato). Contiene solo i campi di
+  ricerca e dettaglio: non è una copia del clean.
+- `dashboard/sources.py` non usa più `query_clean`: filtri (OPEN, non
+  graduatorie, regione/tipo, testo) in pandas sul mart; la finestra scadenza
+  è la maschera pura `logic.in_finestra` (basata su `logic.finestra_scadenza`),
+  con test. La ricerca per testo non interpola più SQL (niente quote da
+  escapare).
+- Test: `tests/test_mart_semantica.py` (proiezione + parità EXCEPT con il
+  clean locale) e `tests/test_dashboard_logic.py` (policy: sources/pagina
+  senza clean, finestra scadenza).

@@ -39,3 +39,12 @@ graduatorie, proroghe, commissioni; sono collegate al bando tramite
   2025-10-30 → 2026-12-22; API viva del 2026-12-22: 8.178 comunicazioni.
 - I conteggi possono differire di poche unità per il décalage tra ultimo run e
   API viva e per la deduplica su `id`.
+
+## Mart comunicazioni per bando (2027-01-02)
+
+- Nuovo `mart_comunicazioni_bando` (proiezione per il dettaglio in 03_Cerca):
+  **6 colonne su 8** (`id`, `concorso_id`, `subject`, `categoria`,
+  `data_pubblicazione`, `body`), chiave `[id]`, ordinato per bando e data
+  decrescente. Legge le comunicazioni di un bando senza query sul clean.
+- Test: `tests/test_mart_semantica.py` (proiezione/ordine + parità EXCEPT con
+  il clean locale).

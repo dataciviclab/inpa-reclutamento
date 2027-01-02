@@ -52,11 +52,14 @@ mart:
       sql: "sql/mart_esiti_per_categoria.sql"
     - name: "mart_esiti_per_ente"
       sql: "sql/mart_esiti_per_ente.sql"
+    - name: "mart_comunicazioni_bando"
+      sql: "sql/mart_comunicazioni_bando.sql"
   required_tables:
     - "mart_sintesi"
     - "mart_serie_anno"
     - "mart_esiti_per_categoria"
     - "mart_esiti_per_ente"
+    - "mart_comunicazioni_bando"
   validate:
     table_rules:
       mart_sintesi:
@@ -79,6 +82,11 @@ mart:
         primary_key: [ente]
         not_null: [ente, num_comunicazioni]
         min_rows: 5
+      mart_comunicazioni_bando:
+        required_columns: [id, concorso_id, subject, categoria, data_pubblicazione, body]
+        primary_key: [id]
+        not_null: [id, concorso_id, subject]
+        min_rows: 1000
 
 validation:
   fail_on_error: true

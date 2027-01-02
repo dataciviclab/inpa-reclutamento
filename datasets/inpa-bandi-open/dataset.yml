@@ -59,6 +59,8 @@ mart:
       sql: "sql/mart_tipo_procedura.sql"
     - name: "mart_ultimo_aggiornamento"
       sql: "sql/mart_ultimo_aggiornamento.sql"
+    - name: "mart_bandi_ricerca"
+      sql: "sql/mart_bandi_ricerca.sql"
   required_tables:
     - "mart_ranking_ente"
     - "mart_trend_anno"
@@ -68,6 +70,7 @@ mart:
     - "mart_geografia_bandi"
     - "mart_tipo_procedura"
     - "mart_ultimo_aggiornamento"
+    - "mart_bandi_ricerca"
   validate:
     table_rules:
       mart_ranking_ente:
@@ -115,6 +118,11 @@ mart:
         required_columns: [data_pubblicazione]
         not_null: [data_pubblicazione]
         min_rows: 1
+      mart_bandi_ricerca:
+        required_columns: [id, codice, titolo, figura_ricercata, descrizione, data_pubblicazione, data_scadenza, tipo_procedura, num_posti, is_graduatoria, status, categoria, settore, regione, provincia, ente, enti_riferimento, salary_min, salary_max, link_inpa]
+        primary_key: [id]
+        not_null: [id, titolo]
+        min_rows: 1000
 
 validation:
   fail_on_error: true
