@@ -78,6 +78,9 @@ Discussion `dataciviclab/dataciviclab#456`.
   (`posti_totali` somma i valori non null).
 - `mart_profili_ricercati` normalizza `figura_ricercata` in bucket larghi; il
   bucket `Altro` raccoglie le figure non mappate.
+- `mart_ultimo_aggiornamento` — riga singola con `data_pubblicazione` più
+  recente dello snapshot; alimenta la data mostrata nelle pagine della
+  dashboard senza leggere il CLEAN.
 
 Tutti i mart escludono gli aggiornamenti (`is_likely_update = FALSE`), e i mart
 di ranking/geografia escludono anche `is_graduatoria`. Regole in

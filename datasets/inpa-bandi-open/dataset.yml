@@ -57,6 +57,8 @@ mart:
       sql: "sql/mart_geografia_bandi.sql"
     - name: "mart_tipo_procedura"
       sql: "sql/mart_tipo_procedura.sql"
+    - name: "mart_ultimo_aggiornamento"
+      sql: "sql/mart_ultimo_aggiornamento.sql"
   required_tables:
     - "mart_ranking_ente"
     - "mart_trend_anno"
@@ -65,6 +67,7 @@ mart:
     - "mart_profili_ricercati"
     - "mart_geografia_bandi"
     - "mart_tipo_procedura"
+    - "mart_ultimo_aggiornamento"
   validate:
     table_rules:
       mart_ranking_ente:
@@ -107,6 +110,10 @@ mart:
         required_columns: [tipo_procedura, n_bandi, posti_totali, enti_diversi]
         primary_key: [tipo_procedura]
         not_null: [tipo_procedura, n_bandi, enti_diversi]
+        min_rows: 1
+      mart_ultimo_aggiornamento:
+        required_columns: [data_pubblicazione]
+        not_null: [data_pubblicazione]
         min_rows: 1
 
 validation:
